@@ -73,6 +73,31 @@ function formatScore(score) {
     return Math.round(score) + '%';
 }
 
+// Same limits and colours as the maturity levels
+function scoreColor(score) {
+    if (score >= 80) return '#137333';
+    if (score >= 60) return '#1557b0';
+    if (score >= 40) return '#935000';
+    return '#c5221f';
+}
+
+// Short description on each card, taken from the profile settings
+function profileHint(p) {
+    if (p.domain === 'fuji_equivalent') return 'Approximates the F\u2011UJI checks';
+    if (p.domain === 'fairchecker_equivalent') return 'Approximates the FAIR\u2011Checker checks';
+    const names = [p.required_vocabulary]
+        .concat((p.custom_vocabularies || []).map(v => v.name))
+        .filter(Boolean);
+    const seen = [];
+    const unique = names.filter(n => {
+        const key = n.trim().toLowerCase();
+        if (seen.includes(key)) return false;
+        seen.push(key);
+        return true;
+    });
+    return unique.length ? 'Checks for ' + unique.join(', ') : 'No required vocabulary';
+}
+
 function formatDate(dateStr) {
     if (!dateStr) return '';
     const d = new Date(dateStr);

@@ -55,7 +55,7 @@
         .badge-essential {
             background: #e8f0fe;
             color: #1a73e8;
-            font-size: 0.75rem;
+            font-size: 0.8rem;
             padding: 2px 10px;
             border-radius: 12px;
             font-weight: 600;
@@ -64,7 +64,7 @@
         .badge-important {
             background: #f3e8fd;
             color: #9c27b0;
-            font-size: 0.75rem;
+            font-size: 0.8rem;
             padding: 2px 10px;
             border-radius: 12px;
             font-weight: 600;
@@ -73,7 +73,7 @@
         .badge-useful {
             background: #f1f3f4;
             color: #666;
-            font-size: 0.75rem;
+            font-size: 0.8rem;
             padding: 2px 10px;
             border-radius: 12px;
             font-weight: 600;
@@ -143,7 +143,7 @@
             margin-bottom: 4px;
         }
         .maturity-item .range {
-            font-size: 0.75rem;
+            font-size: 0.8rem;
             opacity: 0.8;
         }
     </style>
@@ -157,7 +157,7 @@
     <a href="compare.html">Compare</a>
     <a href="history.html">History</a>
     <a href="about.html">About</a>
-    <span style="font-size:0.72rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
+    <span style="font-size:0.8rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
         Free hosting &mdash; may take a moment to wake up
     </span>
 </nav>
@@ -189,10 +189,9 @@
         <p>
             This is a configurable FAIR assessment framework that evaluates
             research datasets against the FAIR principles — Findable,
-            Accessible, Interoperable, and Reusable. Unlike existing tools
-            that apply fixed metrics, this tool allows users and communities
-            to define their own evaluation profiles tailored to their
-            domain-specific requirements.
+            Accessible, Interoperable, and Reusable. Users and communities
+            can define their own evaluation profiles in a form, without
+            programming, tailored to their domain-specific requirements.
         </p>
         <p>
             Users can configure which identifier types, metadata fields,
@@ -258,7 +257,8 @@
             When calculating scores, each metric is weighted according to
             its priority level. Essential metrics contribute more to the
             final score than important or useful ones, reflecting their
-            relative importance in the FAIR Data Maturity Model.
+            relative importance in the FAIR Data Maturity Model. The model defines the priority
+            levels; the numeric weights are a design choice of this tool.
         </p>
         <table class="score-table">
             <tr>
@@ -291,7 +291,7 @@
             of all metrics under that principle. The overall score is
             the average of the four principle scores.
         </p>
-        <p style="font-size:0.8rem;color:#888">
+        <p style="font-size:0.8rem;color:#666">
             Note: Because profiles are configurable, scores reflect
             FAIRness relative to the selected profile's requirements —
             not a universal absolute measure. The same dataset may score
@@ -310,17 +310,17 @@
         <div class="maturity-row">
             <div class="maturity-item"
                 style="background:#fce8e6;border:1px solid #db4437">
-                <div class="level" style="color:#db4437">Incomplete</div>
+                <div class="level" style="color:#c5221f">Incomplete</div>
                 <div class="range">0 – 39%</div>
-                <div style="margin-top:6px;font-size:0.75rem;color:#555">
+                <div style="margin-top:6px;font-size:0.8rem;color:#555">
                     Does not yet meet basic FAIR requirements
                 </div>
             </div>
             <div class="maturity-item"
                 style="background:#fef7e0;border:1px solid #f4b400">
-                <div class="level" style="color:#f4b400">Initial</div>
+                <div class="level" style="color:#935000">Initial</div>
                 <div class="range">40 – 59%</div>
-                <div style="margin-top:6px;font-size:0.75rem;color:#555">
+                <div style="margin-top:6px;font-size:0.8rem;color:#555">
                     Basic FAIR elements present but significant gaps remain
                 </div>
             </div>
@@ -328,15 +328,15 @@
                 style="background:#e8f0fe;border:1px solid #1a73e8">
                 <div class="level" style="color:#1a73e8">Intermediate</div>
                 <div class="range">60 – 79%</div>
-                <div style="margin-top:6px;font-size:0.75rem;color:#555">
+                <div style="margin-top:6px;font-size:0.8rem;color:#555">
                     Core requirements met, notable gaps to address
                 </div>
             </div>
             <div class="maturity-item"
                 style="background:#e6f4ea;border:1px solid #0f9d58">
-                <div class="level" style="color:#0f9d58">Advanced</div>
+                <div class="level" style="color:#137333">Advanced</div>
                 <div class="range">80 – 100%</div>
-                <div style="margin-top:6px;font-size:0.75rem;color:#555">
+                <div style="margin-top:6px;font-size:0.8rem;color:#555">
                     Strong FAIRness, focus on remaining gaps
                 </div>
             </div>

@@ -4,6 +4,15 @@
     box-sizing: border-box;
 }
 
+/* All sizes are in rem, so this one value scales the text of every page. */
+html {
+    font-size: 112.5%;
+}
+
+button, input, select {
+    font-family: inherit;
+}
+
 body {
     font-family: 'Segoe UI', sans-serif;
     background: #f5f5f5;
@@ -36,7 +45,7 @@ body {
 }
 
 .container {
-    max-width: 900px;
+    max-width: 1080px;
     margin: 2rem auto;
     padding: 0 1rem;
 }
@@ -57,7 +66,7 @@ body {
 
 .profile-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 1rem;
     margin-bottom: 1.5rem;
 }
@@ -87,7 +96,7 @@ body {
 }
 
 .profile-card p {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: #666;
 }
 
@@ -213,7 +222,7 @@ input[type="text"]:focus, select:focus {
 }
 
 .score-card .label {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: #666;
     margin-bottom: 0.25rem;
 }
@@ -223,11 +232,11 @@ input[type="text"]:focus, select:focus {
     font-weight: 700;
 }
 
-.score-card.overall .value { color: #1a73e8; }
-.score-card.f .value { color: #0f9d58; }
-.score-card.a .value { color: #f4b400; }
-.score-card.i .value { color: #db4437; }
-.score-card.r .value { color: #9c27b0; }
+.score-legend {
+    font-size: 0.8rem;
+    color: #555;
+    margin: -0.75rem 0 1.5rem;
+}
 
 .metric-result {
     border-left: 4px solid #e0e0e0;
@@ -260,17 +269,17 @@ input[type="text"]:focus, select:focus {
 }
 
 .badge {
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     padding: 2px 8px;
     border-radius: 12px;
     font-weight: 600;
     text-transform: uppercase;
 }
 
-.badge.pass { background: #e6f4ea; color: #0f9d58; }
-.badge.partial { background: #fef7e0; color: #f4b400; }
-.badge.fail { background: #fce8e6; color: #db4437; }
-.badge.essential { background: #e8f0fe; color: #1a73e8; }
+.badge.pass { background: #e6f4ea; color: #137333; }
+.badge.partial { background: #fef7e0; color: #935000; }
+.badge.fail { background: #fce8e6; color: #c5221f; }
+.badge.essential { background: #e8f0fe; color: #1557b0; }
 .badge.important { background: #f3e8fd; color: #9c27b0; }
 .badge.useful { background: #f1f3f4; color: #666; }
 
@@ -282,7 +291,7 @@ input[type="text"]:focus, select:focus {
 
 .metric-recommendation {
     font-size: 0.8rem;
-    color: #d93025;
+    color: #c5221f;
     margin-top: 0.25rem;
 }
 
@@ -313,8 +322,8 @@ input[type="text"]:focus, select:focus {
     font-size: 0.8rem;
 }
 
-.history-trend.up { color: #0f9d58; }
-.history-trend.down { color: #db4437; }
+.history-trend.up { color: #137333; }
+.history-trend.down { color: #c5221f; }
 
 .loading {
     text-align: center;
@@ -324,7 +333,7 @@ input[type="text"]:focus, select:focus {
 
 .error {
     background: #fce8e6;
-    color: #d93025;
+    color: #c5221f;
     padding: 1rem;
     border-radius: 6px;
     margin-bottom: 1rem;
@@ -332,7 +341,7 @@ input[type="text"]:focus, select:focus {
 
 .success {
     background: #e6f4ea;
-    color: #0f9d58;
+    color: #137333;
     padding: 1rem;
     border-radius: 6px;
     margin-bottom: 1rem;
@@ -389,4 +398,17 @@ input[type="text"]:focus, select:focus {
     border: none;
     border-top: 1px solid #e0e0e0;
     margin: 1rem 0;
+}
+
+/* Phones and small windows */
+@media (max-width: 700px) {
+    .navbar { flex-wrap: wrap; gap: 0.75rem 1.25rem; padding: 1rem; }
+    .score-overview, .mini-scores { grid-template-columns: repeat(2, 1fr); }
+    .metric-header, .doi-input-row, .run-header, .run-header > div, .run-actions, .maturity-row { flex-wrap: wrap; }
+    .card, .info-card, .run-details { overflow-x: auto; }
+}
+
+/* Keep printed reports at their original size */
+@media print {
+    html { font-size: 100%; }
 }

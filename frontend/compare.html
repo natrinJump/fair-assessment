@@ -52,9 +52,9 @@
         }
         .compare-table tr:last-child td { border-bottom: none; }
         .score-cell { font-weight: 700; font-size: 1rem; color: #1a73e8; }
-        .status-pass { color: #0f9d58; font-weight: 600; }
-        .status-partial { color: #f4b400; font-weight: 600; }
-        .status-fail { color: #db4437; font-weight: 600; }
+        .status-pass { color: #137333; font-weight: 600; }
+        .status-partial { color: #935000; font-weight: 600; }
+        .status-fail { color: #c5221f; font-weight: 600; }
         .best-score { background: #e6f4ea; }
         @media print {
             .navbar,
@@ -73,7 +73,7 @@
     <a href="compare.html">Compare</a>
     <a href="history.html">History</a>
     <a href="about.html">About</a>
-    <span style="font-size:0.72rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
+    <span style="font-size:0.8rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
         Free hosting &mdash; may take a moment to wake up
     </span>
 </nav>
@@ -119,7 +119,7 @@
                     accept=".json,.jsonld,.xml,.rdf,.ttl"
                     style="width:100%;padding:0.5rem;border:1px solid #ddd;
                     border-radius:6px;font-size:0.875rem">
-                <div style="font-size:0.78rem;color:#888;margin-top:0.35rem">
+                <div style="font-size:0.8rem;color:#666;margin-top:0.35rem">
                     Accepted: DataCite JSON (.json), JSON-LD (.jsonld),
                     XML (.xml), RDF (.rdf), Turtle (.ttl)
                 </div>
@@ -169,7 +169,7 @@
                     onclick="exportCompareJSON()">&#8595; Download JSON</button>
             </div>
 
-            <p style="font-size:0.8rem;color:#888;margin-top:1rem">
+            <p style="font-size:0.8rem;color:#666;margin-top:1rem">
                 All comparison runs have been saved to your
                 <a href="history.html">History</a> page.
             </p>
@@ -474,7 +474,7 @@ async function loadProfiles() {
         checklist.innerHTML = profiles.map(function(p) {
             return '<div class="profile-check" id="check-' + p.id + '" onclick="toggleProfile(' + p.id + ')">' +
                 '<div><div style="font-weight:500">' + p.name + '</div>' +
-                '<div style="font-size:0.75rem;color:#666">' + p.domain + '</div></div>' +
+                '<div style="font-size:0.8rem;color:#666">' + profileHint(p) + '</div></div>' +
                 '</div>';
         }).join('');
     } catch(e) {
@@ -617,22 +617,22 @@ function renderComparison(doi) {
         data: {
             labels: profileNames,
             datasets: [
-                { label: 'Overall', data: overallScores, backgroundColor: 'rgba(26,115,232,0.8)', borderColor: '#1a73e8', borderWidth: 1 },
-                { label: 'Findable', data: fScores, backgroundColor: 'rgba(15,157,88,0.7)', borderColor: '#0f9d58', borderWidth: 1 },
-                { label: 'Accessible', data: aScores, backgroundColor: 'rgba(244,180,0,0.7)', borderColor: '#f4b400', borderWidth: 1 },
-                { label: 'Interoperable', data: iScores, backgroundColor: 'rgba(219,68,55,0.7)', borderColor: '#db4437', borderWidth: 1 },
-                { label: 'Reusable', data: rScores, backgroundColor: 'rgba(156,39,176,0.7)', borderColor: '#9c27b0', borderWidth: 1 }
+                { label: 'Overall', data: overallScores, backgroundColor: '#1a73e8', borderRadius: 4 },
+                { label: 'Findable', data: fScores, backgroundColor: '#eb6834', borderRadius: 4 },
+                { label: 'Accessible', data: aScores, backgroundColor: '#0f9a8f', borderRadius: 4 },
+                { label: 'Interoperable', data: iScores, backgroundColor: '#8e5bd0', borderRadius: 4 },
+                { label: 'Reusable', data: rScores, backgroundColor: '#e87ba4', borderRadius: 4 }
             ]
         },
         options: {
             responsive: true,
             plugins: {
-                legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 12 } },
-                title: { display: true, text: 'Score Comparison Across Profiles', font: { size: 12 }, color: '#444' }
+                legend: { position: 'top', labels: { font: { size: 13 }, boxWidth: 12 } },
+                title: { display: true, text: 'Score Comparison Across Profiles', font: { size: 14 }, color: '#444' }
             },
             scales: {
-                y: { min: 0, max: 100, ticks: { font: { size: 10 }, callback: function(v) { return v + '%'; } } },
-                x: { ticks: { font: { size: 10 } } }
+                y: { min: 0, max: 100, ticks: { font: { size: 12 }, callback: function(v) { return v + '%'; } } },
+                x: { ticks: { font: { size: 12 } } }
             }
         }
     });
@@ -674,7 +674,7 @@ function renderComparison(doi) {
         var firstMetric = comparisonResults[0].report.results.find(function(m) { return m.metric_id === metricId; });
         var desc = firstMetric ? firstMetric.description : metricId;
         return '<tr><td><strong>' + metricId + '</strong><br>' +
-            '<span style="font-size:0.75rem;color:#666">' + desc + '</span></td>' +
+            '<span style="font-size:0.8rem;color:#666">' + desc + '</span></td>' +
             cells + '</tr>';
     }).join('');
 

@@ -67,7 +67,7 @@
         }
         .file-hint {
             font-size: 0.8rem;
-            color: #888;
+            color: #666;
             margin-top: 0.35rem;
         }
         .maturity-badge {
@@ -79,7 +79,7 @@
             margin-left: 0.75rem;
         }
         .maturity-Incomplete { background: #fce8e6; color: #c5221f; }
-        .maturity-Initial { background: #fef7e0; color: #b06000; }
+        .maturity-Initial { background: #fef7e0; color: #935000; }
         .maturity-Intermediate { background: #e8f0fe; color: #1557b0; }
         .maturity-Advanced { background: #e6f4ea; color: #137333; }
         @media print {
@@ -105,7 +105,7 @@
     <a href="compare.html">Compare</a>
     <a href="history.html">History</a>
     <a href="about.html">About</a>
-    <span style="font-size:0.72rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
+    <span style="font-size:0.8rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
         Free hosting &mdash; may take a moment to wake up
     </span>
 </nav>
@@ -138,8 +138,9 @@
                 </button>
             </div>
             <p class="file-hint" style="margin-top:0.5rem">
-                Supports DOI, Handle, ARK, and direct URLs. Retrieves metadata automatically from
-                DataCite, Zenodo, PANGAEA, Dataverse, or any schema.org JSON-LD endpoint.
+                Works best with a DOI: the metadata is retrieved from DataCite and from the JSON-LD
+                available through the DOI. Handles, ARKs and URLs often return little metadata.
+                In that case, upload a metadata file instead.
             </p>
         </div>
 
@@ -200,10 +201,11 @@
                     <div class="value" id="score-r">-</div>
                 </div>
             </div>
+            <p class="score-legend">Score colours: green 80–100%, blue 60–79%, amber 40–59%, red below 40%.</p>
 
             <div style="display:flex;align-items:center;justify-content:space-between;margin:1rem 0 0.75rem">
                 <h3 style="font-size:0.9rem;font-weight:600;margin:0">Metric Details:</h3>
-                <a href="about.html" style="font-size:0.75rem;color:#1a73e8;text-decoration:none"
+                <a href="about.html" style="font-size:0.8rem;color:#1a73e8;text-decoration:none"
                     title="Learn about metric weights, priority levels and scoring">
                     &#9432; What do these badges mean?
                 </a>
@@ -561,7 +563,7 @@ function handleFileSelect(input) {
     if (!input.files.length) return;
     const file = input.files[0];
     document.getElementById('upload-label').innerHTML = `
-        <div style="font-size:1rem;color:#0f9d58;margin-bottom:0.25rem">✓ ${file.name}</div>
+        <div style="font-size:1rem;color:#137333;margin-bottom:0.25rem">✓ ${file.name}</div>
         <div class="file-hint">${(file.size / 1024).toFixed(1)} KB — click to change</div>
     `;
     document.getElementById('upload-area').classList.add('has-file');
@@ -681,6 +683,15 @@ function renderReport(report) {
     document.getElementById('score-i').textContent       = formatScore(report.i_score);
     document.getElementById('score-r').textContent       = formatScore(report.r_score);
 
+    // Colour shows how good each score is, not which principle it belongs to
+    const shown = {
+        overall: report.overall_score, f: report.f_score, a: report.a_score,
+        i: report.i_score, r: report.r_score
+    };
+    Object.keys(shown).forEach(key => {
+        document.getElementById('score-' + key).style.color = scoreColor(shown[key]);
+    });
+
     // Maturity level — prominent labeled row
     const maturityRow  = document.getElementById('maturity-row');
     const maturityBadge = document.getElementById('maturity-badge');
@@ -694,7 +705,7 @@ function renderReport(report) {
     };
     const maturityColors = {
         'Incomplete':   { bg: '#fce8e6', border: '#f5c6c4', text: '#c5221f' },
-        'Initial':      { bg: '#fef7e0', border: '#f4d98a', text: '#b06000' },
+        'Initial':      { bg: '#fef7e0', border: '#f4d98a', text: '#935000' },
         'Intermediate': { bg: '#e8f0fe', border: '#aec6f6', text: '#1557b0' },
         'Advanced':     { bg: '#e6f4ea', border: '#a8d5b5', text: '#137333' }
     };
@@ -766,13 +777,13 @@ function renderReport(report) {
                             <span class="badge ${r.priority}" title="${priorityTip}">${r.priority}</span>
                         </div>
                         ${evidenceMain
-                            ? `<div class="metric-evidence">✓ ${evidenceMain}</div>`
+                            ? `<div class="metric-evidence">${r.status === 'pass' ? '✓' : '•'} ${evidenceMain}</div>`
                             : ''}
                         ${recMain
                             ? `<div class="metric-recommendation">→ ${recMain}</div>`
                             : ''}
                         ${apiNote
-                            ? `<div style="font-size:0.78rem;color:#b06000;background:#fef7e0;
+                            ? `<div style="font-size:0.8rem;color:#935000;background:#fef7e0;
                                 border-left:3px solid #f4b400;padding:0.35rem 0.6rem;
                                 margin-top:0.4rem;border-radius:0 4px 4px 0">
                                 &#9432; <strong>Detection note:</strong> ${apiNote.replace(/^Note:\s*/i, '')}
@@ -789,7 +800,7 @@ function renderReport(report) {
     const recContainer = document.getElementById('recommendations');
     if (recs.length === 0) {
         recContainer.innerHTML =
-            '<p style="font-size:0.875rem;color:#0f9d58">No recommendations — dataset meets all profile criteria.</p>';
+            '<p style="font-size:0.875rem;color:#137333">No recommendations — dataset meets all profile criteria.</p>';
     } else {
         recContainer.innerHTML = recs.map(r =>
             `<div style="font-size:0.875rem;margin-bottom:0.35rem;padding:0.35rem 0.5rem;
