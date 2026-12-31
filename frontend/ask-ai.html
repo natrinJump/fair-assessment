@@ -135,10 +135,53 @@
         .ai-create { border-top: 1px solid var(--border); margin-top: 1.5rem; padding-top: 1.25rem; }
         .ai-create label.name-label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--text-soft); }
         .ai-create .input-row { max-width: 640px; }
+        .saved-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin-bottom: 0.6rem;
+            background: var(--surface-2);
+        }
+        .saved-row.open { border-color: var(--accent); background: var(--accent-bg); }
+        .saved-open {
+            flex: 1;
+            min-width: 0;
+            text-align: left;
+            background: none;
+            border: none;
+            color: var(--text);
+            padding: 0.7rem 0 0.7rem 1rem;
+            cursor: pointer;
+            overflow-wrap: anywhere;
+        }
+        .saved-open .title { font-size: 0.9rem; font-weight: 600; }
+        .saved-open .info { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; }
+        .saved-open:hover .title { color: var(--accent-text); }
+        .saved-delete {
+            background: none;
+            border: none;
+            color: var(--bad-text);
+            font-size: 0.8rem;
+            padding: 0.7rem 1rem;
+            cursor: pointer;
+        }
+        .saved-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+        .saved-head h2 { margin-bottom: 0.6rem; }
+        .link-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            color: var(--accent-text);
+            font-size: 0.875rem;
+            text-decoration: underline;
+            cursor: pointer;
+        }
         .ai-reason { font-size: 0.875rem; line-height: 1.45; color: var(--text-soft); margin-top: 0.3rem; }
         .ai-check { font-size: 0.8rem; line-height: 1.45; color: var(--warn-text); margin-top: 0.3rem; }
         @media print {
-            .navbar, #ask-form, .ai-actions { display: none !important; }
+            .navbar, #ask-form, #saved-card, .ai-actions { display: none !important; }
             body { background: var(--surface) !important; }
             .ai-create, .ai-pick { display: none !important; }
         }
@@ -207,6 +250,15 @@
         <div id="message-area" style="margin-top:0.75rem" aria-live="polite"></div>
     </div>
 
+    <div class="card" id="saved-card" style="display:none">
+        <div class="saved-head">
+            <h2>Your earlier suggestions</h2>
+            <button type="button" class="link-btn" onclick="deleteAllSaved()">Delete all</button>
+        </div>
+        <p class="file-hint" style="margin:0 0 0.75rem">Saved only in this browser. Click one to open it again.</p>
+        <div id="saved-list"></div>
+    </div>
+
     <div class="card" id="ai-results" style="display:none"></div>
 </div>
 
@@ -215,6 +267,101 @@
 <script>
 let advice = null;
 let askedDoi = '';
+
+// ── Saved suggestions ──────────────────────────────────────────
+// Kept in this browser only, apart from the assessment history.
+const SAVED_KEY = 'ask_ai_saved';
+const OPEN_KEY  = 'ask_ai_open';      // the suggestion to show again on return
+const MAX_SAVED = 30;
+let openId = null;
+
+function getSaved() {
+    try {
+        const list = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+        return Array.isArray(list) ? list.filter(s => s && s.advice && s.advice.profile) : [];
+    } catch (e) { return []; }
+}
+
+function storeSaved(list) {
+    // If the browser is out of space, the oldest suggestions are left out
+    for (let n = Math.min(list.length, MAX_SAVED); n >= 0; n--) {
+        try {
+            localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, n)));
+            return;
+        } catch (e) { /* try again with one less */ }
+    }
+}
+
+function setOpen(id) {
+    openId = id;
+    try {
+        if (id) localStorage.setItem(OPEN_KEY, id);
+        else localStorage.removeItem(OPEN_KEY);
+    } catch (e) { /* not remembered */ }
+}
+
+// The same DOI can be written in several ways
+function sameKey(text) {
+    return text.trim().toLowerCase().replace(/^(https?:\/\/)?(dx\.)?doi\.org\//, '').replace(/^doi:\s*/, '');
+}
+
+function saveAdvice(newAdvice, doi, fileName) {
+    const key = doi ? sameKey(doi) : 'file:' + fileName.toLowerCase();
+    const entry = {
+        id: String(Date.now()), key: key, doi: doi, source: doi || fileName,
+        date: new Date().toISOString(), advice: newAdvice
+    };
+    // A new answer replaces the earlier one for the same dataset
+    storeSaved([entry].concat(getSaved().filter(s => s.key !== key)));
+    setOpen(entry.id);
+    renderSaved();
+}
+
+function renderSaved() {
+    const list = getSaved();
+    document.getElementById('saved-card').style.display = list.length ? 'block' : 'none';
+    document.getElementById('saved-list').innerHTML = list.map(s =>
+        '<div class="saved-row' + (s.id === openId ? ' open' : '') + '">' +
+            '<button type="button" class="saved-open" onclick="openSaved(\'' + esc(s.id) + '\', true)">' +
+                '<div class="title">' + esc(s.advice.dataset_title || s.source) + '</div>' +
+                '<div class="info">' + esc(s.source) + ' &middot; ' + esc(s.advice.profile.name) +
+                    ' &middot; ' + esc(formatDate(s.date)) + '</div>' +
+            '</button>' +
+            '<button type="button" class="saved-delete" aria-label="Delete this suggestion" ' +
+                'onclick="deleteSaved(\'' + esc(s.id) + '\')">Delete</button>' +
+        '</div>').join('');
+}
+
+function openSaved(id, scroll) {
+    const entry = getSaved().find(s => s.id === id);
+    if (!entry) return false;
+    advice = entry.advice;
+    askedDoi = entry.doi || '';
+    if (askedDoi) document.getElementById('doi-input').value = askedDoi;
+    setOpen(id);
+    renderSaved();
+    renderAdvice(scroll, entry.date);
+    return true;
+}
+
+function closeResults() {
+    advice = null;
+    setOpen(null);
+    document.getElementById('ai-results').style.display = 'none';
+}
+
+function deleteSaved(id) {
+    storeSaved(getSaved().filter(s => s.id !== id));
+    if (id === openId) closeResults();
+    renderSaved();
+}
+
+function deleteAllSaved() {
+    if (!confirm('Delete all saved AI suggestions? Your assessment history stays.')) return;
+    storeSaved([]);
+    closeResults();
+    renderSaved();
+}
 
 function showTab(tab) {
     ['doi', 'file'].forEach(t => {
@@ -236,7 +383,19 @@ function fileChosen(input) {
 function askWithDoi() {
     const doi = document.getElementById('doi-input').value.trim();
     if (!doi) { showError('message-area', 'Please enter a DOI or URL'); return; }
-    ask({ identifier: doi }, doi);
+    // Do not wait for the AI again when there is already an answer
+    const saved = getSaved().find(s => s.key === sameKey(doi));
+    if (saved && openSaved(saved.id, true)) {
+        document.getElementById('message-area').innerHTML =
+            '<div class="success">You already asked about this dataset, so the saved suggestion is shown below. ' +
+            '<button type="button" class="link-btn" onclick="askAgain()">Ask the AI again</button></div>';
+        return;
+    }
+    ask({ identifier: doi }, doi, '');
+}
+
+function askAgain() {
+    ask({ identifier: askedDoi }, askedDoi, '');
 }
 
 async function askWithFile() {
@@ -257,20 +416,22 @@ async function askWithFile() {
         showError('message-area', 'This file could not be read: ' + esc(e.message));
         return;
     }
-    ask({ metadata: metadata }, '');
+    ask({ metadata: metadata }, '', file.name);
 }
 
-async function ask(body, doi) {
+async function ask(body, doi, fileName) {
     const buttons = document.querySelectorAll('.ask-btn');
     buttons.forEach(b => { b.disabled = true; b.style.opacity = '0.6'; });
     document.getElementById('ai-results').style.display = 'none';
     document.getElementById('message-area').innerHTML =
-        '<div class="loading">The AI is reading the metadata. This can take up to a minute&hellip;</div>';
+        '<div class="loading">The AI is reading the metadata. This can take up to a minute. ' +
+        'Please stay on this page until the answer is here&hellip;</div>';
     try {
         advice = await apiFetch('/ai/suggest', { method: 'POST', body: JSON.stringify(body) });
         askedDoi = doi;
         document.getElementById('message-area').innerHTML = '';
-        renderAdvice();
+        saveAdvice(advice, doi, fileName);
+        renderAdvice(true);
     } catch (e) {
         showError('message-area', esc(e.message));
     } finally {
@@ -289,7 +450,7 @@ function difference(current, suggested) {
     return kept.concat(removed).join(', ') || 'none';
 }
 
-function renderAdvice() {
+function renderAdvice(scroll, savedOn) {
     const changes = advice.settings.filter(s => s.changed);
     const same = advice.settings.filter(s => !s.changed);
 
@@ -313,7 +474,8 @@ function renderAdvice() {
 
     document.getElementById('ai-results').innerHTML =
         '<h2>AI suggestion</h2>' +
-        '<p class="ai-intro">Dataset: ' + esc(advice.dataset_title) + '</p>' +
+        '<p class="ai-intro">Dataset: ' + esc(advice.dataset_title) +
+            (savedOn ? '<br>Saved on ' + esc(formatDate(savedOn)) : '') + '</p>' +
         '<div class="ai-note"><strong>AI-generated advice.</strong> It can be wrong or incomplete, and it may ' +
             'differ if you ask again. Check it against the standards of your own research community before you ' +
             'use it. The AI does not assess your dataset and has no influence on any FAIR score.</div>' +
@@ -354,7 +516,7 @@ function renderAdvice() {
     suggestName();
     const results = document.getElementById('ai-results');
     results.style.display = 'block';
-    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (scroll) results.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function useProfile() {
@@ -420,14 +582,19 @@ document.getElementById('doi-input').addEventListener('keydown', e => {
 function populateDoiHistory() {
     try {
         const seen = new Set();
-        document.getElementById('doi-history-list').innerHTML = getLocalHistory()
-            .map(run => run.doi)
+        document.getElementById('doi-history-list').innerHTML = getSaved()
+            .map(s => s.doi)
+            .concat(getLocalHistory().map(run => run.doi))
             .filter(doi => doi && !seen.has(doi) && seen.add(doi))
             .map(doi => '<option value="' + esc(doi) + '">')
             .join('');
     } catch (e) { /* the page also works without a history */ }
 }
 populateDoiHistory();
+
+// Show the last opened suggestion again after visiting another page
+renderSaved();
+try { openSaved(localStorage.getItem(OPEN_KEY), false); } catch (e) { /* nothing saved */ }
 
 // Tell visitors at once when the feature is not switched on
 apiFetch('/ai/status').then(status => {
