@@ -57,6 +57,7 @@ def setup(monkeypatch):
     monkeypatch.setattr(ai, "get_profile_by_domain", lambda d: {
         **PROFILE, "domain": d,
         "name": "Agriculture Profile" if d == "agriculture" else d})
+    monkeypatch.setattr(ai, "RETRY_SECONDS", 0)
     ai._requests.clear()
 
 
@@ -71,7 +72,8 @@ def provider(monkeypatch, *replies):
             return httpx.Response(status, text="secret-key " + str(content))
         text = content if isinstance(content, str) else json.dumps(content)
         return httpx.Response(
-            200, json={"choices": [{"message": {"content": text}}]})
+            200, json={"model": "the-model-used",
+                       "choices": [{"message": {"content": text}}]})
 
     real = httpx.AsyncClient
     monkeypatch.setattr(ai.httpx, "AsyncClient", lambda **kw: real(
@@ -132,9 +134,10 @@ def test_full_request_for_an_uploaded_file(monkeypatch):
     assert response.status_code == 200
     assert response.json()["profile"]["name"] == "Agriculture Profile"
     assert str(seen[0].url) == (
-        "https://api.groq.com/openai/v1/chat/completions")
+        "https://openrouter.ai/api/v1/chat/completions")
     assert seen[0].headers["authorization"] == "Bearer secret-key"
     sent = seen[0].content.decode()
+    assert response.json()["model"] == "the-model-used"
     assert "maize" in sent and "Jane Doe" not in sent
     assert "secret-key" not in response.text
 
@@ -153,21 +156,31 @@ def test_doi_request_includes_the_keywords(monkeypatch):
     assert "wheat (AGROVOC)" in seen[0].content.decode()
 
 
-def test_simple_request_when_the_provider_refuses_the_options(monkeypatch):
-    seen = provider(monkeypatch, (400, "no"),
-                    (200, "```json\n" + json.dumps(ANSWER) + "\n```"))
+def test_text_around_the_answer_is_ignored(monkeypatch):
+    seen = provider(monkeypatch, (
+        200, "Here it is:\n```json\n" + json.dumps(ANSWER) + "\n```\nDone"))
     assert client.post("/ai/suggest", json=UPLOAD).status_code == 200
-    assert "reasoning_effort" not in seen[1].content.decode()
+    assert len(seen) == 1
 
 
-@pytest.mark.parametrize("reply", [
-    (401, ""), (429, ""), (500, ""), (200, "not json"),
-    (200, {"profile": "astrology"})])
-def test_errors_are_clear_and_hide_the_key(monkeypatch, reply):
-    provider(monkeypatch, reply)
+@pytest.mark.parametrize("first", [
+    (200, "not json"), (200, {"profile": "agriculture"}), (429, ""),
+    (500, ""), (400, "")])
+def test_asks_once_more_after_a_problem(monkeypatch, first):
+    seen = provider(monkeypatch, first, (200, ANSWER))
+    assert client.post("/ai/suggest", json=UPLOAD).status_code == 200
+    assert len(seen) == 2
+
+
+@pytest.mark.parametrize("replies", [
+    [(401, "")], [(402, "")], [(404, "")], [(429, "")] * 2, [(500, "")] * 2,
+    [(200, "not json")] * 2, [(200, {**ANSWER, "profile": "astrology"})]])
+def test_errors_are_clear_and_hide_the_key(monkeypatch, capsys, replies):
+    seen = provider(monkeypatch, *replies)
     response = client.post("/ai/suggest", json=UPLOAD)
-    assert response.status_code == 503
+    assert response.status_code == 503 and len(seen) == len(replies)
     assert "secret-key" not in response.text
+    assert "secret-key" not in capsys.readouterr().out
 
 
 def test_switched_off_without_a_key(monkeypatch):
