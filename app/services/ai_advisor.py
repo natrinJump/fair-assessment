@@ -3,13 +3,13 @@
 The AI only gives advice. It never assesses a dataset and never changes a
 score or a profile: the metrics in evaluator.py stay fully rule-based.
 
-The default is Gemma 4, an open model of Google, through the free plan of
+The default is Nemotron, an open model of NVIDIA, through the free plan of
 OpenRouter (https://openrouter.ai). Any provider with an OpenAI-compatible API
 works.
 
 Settings (environment variables on the server, never in the code):
     AI_API_KEY       key of the AI provider. Without it, Ask AI is switched off
-    AI_MODEL         model name            (default: google/gemma-4-31b-it:free)
+    AI_MODEL         model name            (default: nvidia/nemotron-3.5-super-vl:free)
     AI_BASE_URL      address of the API    (default: OpenRouter)
     AI_DAILY_LIMIT   requests per day, all users together     (default: 40)
     AI_HOURLY_LIMIT  requests per hour for one user           (default: 10)
@@ -33,9 +33,14 @@ FORMATS = ["csv", "json", "json-ld", "xml", "rdf", "turtle", "netcdf", "owl"]
 LICENSES = ["cc-by", "cc0", "cc-by-sa", "cc-by-nc", "mit", "apache", "gpl",
             "bsd"]
 PROVENANCE = ["creator", "provenance_date", "description", "title"]
-# Used by OpenRouter when the first free model is busy
-SPARE_MODEL = "google/gemma-4-26b-a4b-it:free"
-RETRY_SECONDS = 4
+# Free models are often busy. OpenRouter then tries these, in this order. They
+# run at different companies, so that they are not all busy at the same time.
+SPARE_MODELS = ["nvidia/nemotron-3-ultra-550b-a55b:free",
+                "google/gemma-4-31b-it:free"]
+MAX_MODELS = 3                  # the most OpenRouter accepts in one request
+# Second attempt: any free model that is available at that moment
+ANY_FREE_MODEL = "openrouter/free"
+RETRY_SECONDS = 3
 LEVELS = ["none", "basic", "standard", "full"]
 STANDARD_FIELDS = ["title", "description", "creator", "license"]
 
@@ -58,7 +63,7 @@ def ai_config() -> dict:
             return default
     return {
         "key": os.environ.get("AI_API_KEY", "").strip(),
-        "model": os.environ.get("AI_MODEL", "").strip() or "google/gemma-4-31b-it:free",
+        "model": os.environ.get("AI_MODEL", "").strip() or "nvidia/nemotron-3.5-super-vl:free",
         "base_url": (os.environ.get("AI_BASE_URL", "").strip()
                      or "https://openrouter.ai/api/v1").rstrip("/"),
         "daily": number("AI_DAILY_LIMIT", 40),
@@ -233,13 +238,20 @@ async def ask_provider(messages: list, schema: dict, config: dict) -> tuple:
                        + json.dumps(schema)}],
         "response_format": {"type": "json_object"},
     }
-    if "openrouter.ai" in config["base_url"]:
-        body["models"] = list(dict.fromkeys([config["model"], SPARE_MODEL]))
+    openrouter = "openrouter.ai" in config["base_url"]
+    if openrouter:
+        body["models"] = list(dict.fromkeys(
+            [config["model"]] + SPARE_MODELS))[:MAX_MODELS]
+        body["reasoning"] = {"effort": "low"}       # shorter waiting time
 
     status = None
     for attempt in range(2):
         if attempt:
             await asyncio.sleep(RETRY_SECONDS)
+            if openrouter:
+                body.pop("models", None)
+                body.pop("reasoning", None)
+                body["model"] = ANY_FREE_MODEL
         try:
             async with httpx.AsyncClient(timeout=75) as client:
                 response = await client.post(url, headers=headers, json=body)
@@ -257,7 +269,7 @@ async def ask_provider(messages: list, schema: dict, config: dict) -> tuple:
         print(f"Ask AI: status {status}: {detail}")
         if status in (400, 422):
             body.pop("response_format", None)
-        elif status in (401, 402, 403, 404):
+        elif status in (401, 402, 403) or (status == 404 and not openrouter):
             break                       # asking again cannot help
 
     if status is None:

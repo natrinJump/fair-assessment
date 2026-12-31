@@ -165,15 +165,31 @@ def test_text_around_the_answer_is_ignored(monkeypatch):
 
 @pytest.mark.parametrize("first", [
     (200, "not json"), (200, {"profile": "agriculture"}), (429, ""),
-    (500, ""), (400, "")])
+    (500, ""), (400, ""), (404, "")])
 def test_asks_once_more_after_a_problem(monkeypatch, first):
     seen = provider(monkeypatch, first, (200, ANSWER))
     assert client.post("/ai/suggest", json=UPLOAD).status_code == 200
-    assert len(seen) == 2
+    requests = [json.loads(r.content) for r in seen]
+    assert len(requests) == 2
+    # First three named models of two companies, then any free model
+    assert len(requests[0]["models"]) == 3
+    assert all(m.endswith(":free") for m in requests[0]["models"])
+    assert requests[1]["model"] == "openrouter/free"
+    assert "models" not in requests[1]
+
+
+def test_other_providers_get_a_standard_request(monkeypatch):
+    monkeypatch.setenv("AI_BASE_URL", "https://api.example.org/v1")
+    monkeypatch.setenv("AI_MODEL", "their-model")
+    seen = provider(monkeypatch, (429, ""), (200, ANSWER))
+    assert client.post("/ai/suggest", json=UPLOAD).status_code == 200
+    for request in map(lambda r: json.loads(r.content), seen):
+        assert request["model"] == "their-model"
+        assert "models" not in request and "reasoning" not in request
 
 
 @pytest.mark.parametrize("replies", [
-    [(401, "")], [(402, "")], [(404, "")], [(429, "")] * 2, [(500, "")] * 2,
+    [(401, "")], [(402, "")], [(404, "")] * 2, [(429, "")] * 2, [(500, "")] * 2,
     [(200, "not json")] * 2, [(200, {**ANSWER, "profile": "astrology"})]])
 def test_errors_are_clear_and_hide_the_key(monkeypatch, capsys, replies):
     seen = provider(monkeypatch, *replies)
