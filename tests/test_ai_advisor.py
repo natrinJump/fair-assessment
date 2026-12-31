@@ -131,6 +131,9 @@ def test_full_request_for_an_uploaded_file(monkeypatch):
     response = client.post("/ai/suggest", json=UPLOAD)
     assert response.status_code == 200
     assert response.json()["profile"]["name"] == "Agriculture Profile"
+    assert str(seen[0].url) == (
+        "https://api.groq.com/openai/v1/chat/completions")
+    assert seen[0].headers["authorization"] == "Bearer secret-key"
     sent = seen[0].content.decode()
     assert "maize" in sent and "Jane Doe" not in sent
     assert "secret-key" not in response.text

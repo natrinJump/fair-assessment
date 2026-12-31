@@ -3,11 +3,14 @@
 The AI only gives advice. It never assesses a dataset and never changes a
 score or a profile: the metrics in evaluator.py stay fully rule-based.
 
+The default is GPT-OSS 120B, an open model of OpenAI, on the free plan of Groq
+(https://console.groq.com). Any provider with an OpenAI-compatible API works.
+
 Settings (environment variables on the server, never in the code):
     AI_API_KEY       key of the AI provider. Without it, Ask AI is switched off
-    AI_MODEL         model name             (default: gpt-6-luna)
-    AI_BASE_URL      OpenAI-compatible API  (default: https://api.openai.com/v1)
-    AI_DAILY_LIMIT   requests per day, all users together     (default: 100)
+    AI_MODEL         model name            (default: openai/gpt-oss-120b)
+    AI_BASE_URL      address of the API    (default: Groq)
+    AI_DAILY_LIMIT   requests per day, all users together     (default: 40)
     AI_HOURLY_LIMIT  requests per hour for one user           (default: 10)
 """
 import json
@@ -50,10 +53,10 @@ def ai_config() -> dict:
             return default
     return {
         "key": os.environ.get("AI_API_KEY", "").strip(),
-        "model": os.environ.get("AI_MODEL", "").strip() or "gpt-6-luna",
+        "model": os.environ.get("AI_MODEL", "").strip() or "openai/gpt-oss-120b",
         "base_url": (os.environ.get("AI_BASE_URL", "").strip()
-                     or "https://api.openai.com/v1").rstrip("/"),
-        "daily": number("AI_DAILY_LIMIT", 100),
+                     or "https://api.groq.com/openai/v1").rstrip("/"),
+        "daily": number("AI_DAILY_LIMIT", 40),
         "hourly": number("AI_HOURLY_LIMIT", 10),
     }
 
@@ -231,8 +234,8 @@ async def ask_provider(messages: list, schema: dict, config: dict) -> dict:
         raise AIUnavailable("The AI service did not accept the key of this "
                             "website. Please contact the developer.")
     if response.status_code == 429:
-        raise AIUnavailable("The AI service is busy or its credit has run "
-                            "out. Please try again later.")
+        raise AIUnavailable("The AI service is busy or has reached its free "
+                            "limit. Please wait a minute and try again.")
     if response.status_code != 200:
         raise AIUnavailable("The AI service returned an error. "
                             "Please try again later.")

@@ -175,8 +175,9 @@
 
         <div id="tab-doi" class="tab-content active">
             <div class="input-row">
-                <input type="text" id="doi-input" autocomplete="off" aria-label="DOI or URL"
+                <input type="text" id="doi-input" list="doi-history-list" autocomplete="off" aria-label="DOI or URL"
                     placeholder="Enter DOI, e.g. 10.5281/zenodo.18761663 or full URL">
+                <datalist id="doi-history-list"></datalist>
                 <button type="button" class="btn btn-primary ask-btn" onclick="askWithDoi()">Ask AI</button>
             </div>
             <p class="file-hint" style="margin-top:0.5rem">
@@ -412,6 +413,19 @@ async function createFromAdvice() {
 document.getElementById('doi-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') askWithDoi();
 });
+
+// Suggest datasets from the history, as on the Assess and Compare pages
+function populateDoiHistory() {
+    try {
+        const seen = new Set();
+        document.getElementById('doi-history-list').innerHTML = getLocalHistory()
+            .map(run => run.doi)
+            .filter(doi => doi && !seen.has(doi) && seen.add(doi))
+            .map(doi => '<option value="' + esc(doi) + '">')
+            .join('');
+    } catch (e) { /* the page also works without a history */ }
+}
+populateDoiHistory();
 
 // Tell visitors at once when the feature is not switched on
 apiFetch('/ai/status').then(status => {
