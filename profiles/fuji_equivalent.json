@@ -14,6 +14,7 @@
     "check_access_level": true,
     "a1_license_fallback": false,
     "i2_namespace_check": true,
+    "excluded_vocabularies": ["schema.org", "RDF", "Dublin Core"],
     "i1_check_source": "landing_page",
     "check_rdf_triples": false,
     "min_url_authorities": 0,

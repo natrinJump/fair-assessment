@@ -862,9 +862,10 @@ async function saveProfile() {
     try {
         const updated = {
             accepted_identifiers:     activeIdentifiers,
-            custom_identifiers:       customIdentifiers,
+            custom_identifiers:       customIdentifiers.filter(c => activeIdentifiers.includes(c.name)),
             required_metadata_fields: activeMetadata,
-            custom_metadata_fields:   customMetadata,
+            // only fields that are still ticked, otherwise F2 keeps requiring them
+            custom_metadata_fields:   customMetadata.filter(f => activeMetadata.includes(f)),
             min_vocab_fairness_level: document.getElementById('min-vocab-level').value,
             check_discoverability:    document.getElementById('check-discoverability').checked,
             accepted_formats:         activeFormats,

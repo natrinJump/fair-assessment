@@ -528,10 +528,29 @@ async function importTurtle(event) {
         return;
     }
 
-    const data = {
+    // Files exported by ProFAIR carry the complete settings, so everything is
+    // restored: vocabularies with keywords, licences, standards and flags.
+    let config = null;
+    const configMatch = text.match(
+        /<https:\/\/fair-assessment-api\.netlify\.app\/terms#configuration>\s+("(?:[^"\\]|\\.)*")/);
+    if (configMatch) {
+        try {
+            config = JSON.parse(JSON.parse(configMatch[1]));
+        } catch(e) {
+            console.warn('Unreadable ProFAIR settings, using FIP labels', e);
+        }
+    }
+
+    const data = config ? {
+        ...config,
         name: name + ' (imported)',
         domain: domain + '_imported',
-        accepted_identifiers: getValuesByTag(text, 'F1'),
+    } : {
+        // Older exports: rebuild what the FIP labels contain.
+        name: name + ' (imported)',
+        domain: domain + '_imported',
+        accepted_identifiers: getValuesByTag(text, 'F1')
+            .map(v => v.replace(/ identifier$/, '')),
         required_metadata_fields: getValuesByTag(text, 'F2'),
         accepted_formats: getValuesByTag(text, 'I1'),
         accepted_licenses: getValuesByTag(text, 'R1.1'),

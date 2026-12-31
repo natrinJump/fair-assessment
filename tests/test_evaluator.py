@@ -519,6 +519,61 @@ class TestI2:
         result = check_i2(meta, profile)
         assert result.evidence.count("AGROVOC") <= 1
 
+    def test_fairness_level_changes_the_result(self):
+        meta = make_metadata(description="Survey documented with DDI")
+        status = {
+            level: check_i2(meta, make_profile(
+                required_vocabulary="DDI",
+                min_vocab_fairness_level=level)).status
+            for level in ("none", "basic", "standard", "full")
+        }
+        assert status == {"none": "pass", "basic": "pass",
+                          "standard": "pass", "full": "partial"}
+
+    def test_partial_when_fairness_level_unverified(self):
+        meta = make_metadata(description="Uses the Lab Terms vocabulary")
+        result = check_i2(meta, make_profile(
+            required_vocabulary="Lab Terms",
+            min_vocab_fairness_level="basic"))
+        assert result.status == "partial"
+        assert "unknown" in result.evidence.lower()
+
+    def test_short_names_not_found_inside_other_words(self):
+        meta = make_metadata(
+            description="Additional good results in one category")
+        for vocab in ("DDI", "Gene Ontology"):
+            result = check_i2(meta, make_profile(required_vocabulary=vocab))
+            assert result.status == "fail", vocab
+
+    def test_vocabulary_not_found_inside_a_hash(self):
+        # "dc" inside this hash was once reported as Darwin Core
+        meta = make_metadata(
+            description="previousVersion hash://sha256/d5eb492d3e0304afadcc85")
+        result = check_i2(meta, make_profile(
+            required_vocabulary="Darwin Core"))
+        assert result.status == "fail"
+
+    def test_dublin_core_is_not_darwin_core(self):
+        meta = make_metadata(description="Record exposed with dc:title")
+        result = check_i2(meta, make_profile(
+            required_vocabulary="Darwin Core"))
+        assert result.status == "fail"
+
+    def test_gene_ontology_term_identifier_detected(self):
+        meta = make_metadata(description="Annotated with GO:0008150")
+        result = check_i2(meta, make_profile(
+            required_vocabulary="Gene Ontology"))
+        assert result.status == "pass"
+
+    def test_partial_when_only_related_keyword_found(self):
+        meta = make_metadata(description="A table of crop yields")
+        result = check_i2(meta, make_profile(
+            required_vocabulary="AGROVOC",
+            custom_vocabularies=[{"name": "AGROVOC",
+                                  "keywords": ["agrovoc", "crop"]}]))
+        assert result.status == "partial"
+        assert "related keywords" in result.evidence.lower()
+
 
 # ── I3 Tests ───────────────────────────────────────────────────
 

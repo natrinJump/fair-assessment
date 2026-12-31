@@ -329,14 +329,18 @@ function exportJSON(id) {
 }
 
 function exportRunTurtle(id) {
-    // Uses /history/run/{id}/export/turtle so the turtle is generated from
-    // the *snapshot* saved with this run — not from the current live profile.
+    // Sends the *snapshot* saved with this run, so the turtle is not generated
+    // from the current live profile. Runs exist only in this browser.
     var run = allHistory.find(function(h) { return h.id === id; });
     if (!run || !run.profile_snapshot || !run.profile_snapshot.name) {
         alert('No profile snapshot available for this run.');
         return;
     }
-    fetch(API + '/history/run/' + id + '/export/turtle')
+    fetch(API + '/export/turtle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(run.profile_snapshot)
+    })
         .then(function(r) {
             if (!r.ok) return r.text().then(function(t) { throw new Error(t); });
             return r.blob();

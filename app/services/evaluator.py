@@ -1,8 +1,12 @@
 import json
 import os
 import re
+import time
 from app.models.metadata import NormalizedMetadata
 from app.models.profile import Profile, MetricResult, AssessmentReport
+from app.services.vocabulary_service import (
+    lookup_known_vocab, meets_fairness_threshold
+)
 
 
 # ─── SPDX license identifiers (common subset) ─────────────────────────────────
@@ -214,19 +218,36 @@ def check_vocabulary(metadata: NormalizedMetadata,
         str(metadata.custom).lower()
     )
 
-    if vocab_name and vocab_name in search_text:
+    # Names and keywords must begin at the start of a word, so that "ddi"
+    # is not found inside "additional". Endings stay open, so "crop" still
+    # matches "crops" and "dwc" still matches "dwca".
+    def starts_word(term: str) -> bool:
+        return re.search(rf"(?<![a-z0-9]){re.escape(term)}",
+                         search_text) is not None
+
+    def whole_word(term: str) -> bool:
+        return re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])",
+                         search_text) is not None
+
+    if vocab_name and starts_word(vocab_name):
         return True
 
+    # Abbreviation derived from the name. Two letters are too ambiguous on
+    # their own ("go" is a verb, "dc" is Dublin Core), so they only count
+    # as part of a term identifier such as GO:0008150.
     abbrev = "".join(w[0] for w in vocab_name.split() if w).lower()
-    if len(abbrev) >= 2 and abbrev in search_text:
+    if len(abbrev) >= 3 and whole_word(abbrev):
+        return True
+    if len(abbrev) == 2 and re.search(
+            rf"(?<![a-z0-9]){re.escape(abbrev)}[:_]\d", search_text):
         return True
 
     for kw in keywords:
-        if kw and kw in search_text:
+        if kw and starts_word(kw):
             return True
 
     words = [w for w in vocab_name.split() if len(w) > 3]
-    if words and all(w in search_text for w in words):
+    if words and all(whole_word(w) for w in words):
         return True
 
     return False
@@ -252,6 +273,45 @@ def is_license_uri(license_val: str) -> bool:
     return license_val.strip().startswith(("http://", "https://"))
 
 
+# Landing pages fetched in the last minutes, so that comparing profiles does
+# not request the same page again for every metric.
+_PAGE_CACHE: dict = {}
+_PAGE_CACHE_SECONDS = 600
+
+
+def get_landing_page(url: str, headers: dict):
+    """Fetch a landing page and try again when the repository is busy.
+
+    Raises ConnectionError when no usable answer is received, so that a
+    temporary problem is never mistaken for a page without metadata.
+    """
+    import requests  # type: ignore
+
+    key = (url, headers.get("Accept", ""))
+    cached = _PAGE_CACHE.get(key)
+    if cached and time.time() - cached[0] < _PAGE_CACHE_SECONDS:
+        return cached[1]
+
+    problem = ""
+    for wait in (0, 1, 3):
+        time.sleep(wait)
+        try:
+            resp = requests.get(url, headers=headers,
+                                allow_redirects=True, timeout=10)
+        except requests.RequestException as exc:
+            problem = type(exc).__name__
+            continue
+        if resp.status_code == 200:
+            if len(_PAGE_CACHE) > 50:
+                _PAGE_CACHE.clear()
+            _PAGE_CACHE[key] = (time.time(), resp)
+            return resp
+        problem = f"HTTP {resp.status_code}"
+        if resp.status_code not in (408, 429) and resp.status_code < 500:
+            break
+    raise ConnectionError(problem)
+
+
 def fetch_landing_page_formats(url: str) -> tuple:
     """Attempt to detect data formats from a landing page URL.
 
@@ -263,8 +323,6 @@ def fetch_landing_page_formats(url: str) -> tuple:
     gracefully; network errors produce an empty list and an explanation.
     """
     try:
-        import requests  # type: ignore
-
         # Prefer RDF serialisations (FAIR-Checker / F-UJI behaviour)
         headers = {
             "Accept": (
@@ -276,8 +334,7 @@ def fetch_landing_page_formats(url: str) -> tuple:
             ),
             "User-Agent": "ProFAIR/1.0 FAIR-Assessment-Tool",
         }
-        resp = requests.get(url, headers=headers,
-                            allow_redirects=True, timeout=8)
+        resp = get_landing_page(url, headers)
         raw_ct = resp.headers.get("content-type", "")
         ct = raw_ct.lower().split(";")[0].strip()
 
@@ -345,7 +402,8 @@ def fetch_landing_page_formats(url: str) -> tuple:
         return [], f"Landing page returned unrecognised content-type: {ct}"
 
     except Exception as exc:
-        return [], f"Landing page not reachable ({type(exc).__name__})"
+        return [], (f"Landing page could not be checked ({exc}). This can be "
+                    f"temporary, so run the assessment again")
 
 
 def get_maturity(score: float) -> tuple:
@@ -441,8 +499,10 @@ def check_f1(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
 
 def check_f2(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
     core = metadata.core
-    all_required = (profile.required_metadata_fields +
-                    profile.custom_metadata_fields)
+    # A field can be in both lists (the profile editor saves custom fields in
+    # both), so keep the order but count each field once.
+    all_required = list(dict.fromkeys(
+        profile.required_metadata_fields + profile.custom_metadata_fields))
 
     # ── FAIR-Checker style: DCAT/schema.org property check ────────
     dcat_note = ""
@@ -872,6 +932,11 @@ def check_i1(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
         url = metadata.core.access_url
         if url:
             lp_formats, lp_note = fetch_landing_page_formats(url)
+            if not lp_formats and metadata.custom.get("_jsonld_context"):
+                # The DOI itself already returned JSON-LD when the metadata
+                # was retrieved, so the format is known.
+                lp_formats = ["json-ld"]
+                lp_note = "JSON-LD returned by the DOI"
             for f in lp_formats:
                 if f not in formats_found:
                     formats_found.append(f)
@@ -983,8 +1048,15 @@ def check_i1(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
     )
 
 
-def check_i2(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
+def check_i2(metadata: NormalizedMetadata, profile: Profile,
+             vocab_fairness: dict = None) -> MetricResult:
     """Evaluate I2 — Use of FAIR Vocabularies.
+
+    Two questions are asked in the default mode: is each declared vocabulary
+    referenced in the metadata, and does each referenced vocabulary meet
+    ``profile.min_vocab_fairness_level``? ``vocab_fairness`` holds the result
+    of ``assess_vocab_fairness()``; without it only pre-verified vocabularies
+    can be confirmed.
 
     When ``profile.i2_namespace_check`` is True (F-UJI FsF-I2-01M style),
     detection is based on scanning metadata for registered ontology namespace
@@ -1000,10 +1072,15 @@ def check_i2(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
 
     # ── F-UJI style: namespace URI detection ──────────────────────
     if profile.i2_namespace_check:
+        excluded = {v.lower() for v in profile.excluded_vocabularies}
         found_ns: list = []
+        only_excluded: list = []
         for vocab_name, uris in KNOWN_VOCAB_NAMESPACES.items():
             if any(uri.lower() in search_text for uri in uris):
-                found_ns.append(vocab_name)
+                if vocab_name.lower() in excluded:
+                    only_excluded.append(vocab_name)
+                else:
+                    found_ns.append(vocab_name)
 
         if found_ns:
             return MetricResult(
@@ -1030,8 +1107,12 @@ def check_i2(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
                 "detected in metadata"
             ),
             evidence=(
-                "Namespace URI scan found no matches against known "
-                "registered vocabularies. Note: this check requires "
+                (f"Only general namespaces found, which this profile does "
+                 f"not count: {', '.join(only_excluded)}. "
+                 if only_excluded else
+                 "Namespace URI scan found no matches against known "
+                 "registered vocabularies. ") +
+                "Note: this check requires "
                 "namespace URIs to be present in the raw metadata "
                 "response — many REST APIs serialize vocabulary "
                 "references as plain text rather than URIs."
@@ -1046,14 +1127,19 @@ def check_i2(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
         )
 
     # ── Default: keyword-based detection ──────────────────────────
+    # Each vocabulary is listed once, also when the required vocabulary is
+    # repeated in the custom list to give it extra keywords.
     all_vocabs = []
-    if profile.required_vocabulary:
-        all_vocabs.append({
-            "name": profile.required_vocabulary,
-            "keywords": [profile.required_vocabulary.lower()],
-            "description": f"Required vocabulary: {profile.required_vocabulary}"
-        })
-    all_vocabs.extend(profile.custom_vocabularies)
+    related_keywords = {}
+    required = (profile.required_vocabulary or "").strip()
+    if required:
+        all_vocabs.append({"name": required, "keywords": [required.lower()]})
+    for vocab in profile.custom_vocabularies:
+        name = (vocab.get("name") or "").strip()
+        if required and name.lower() == required.lower():
+            related_keywords[required] = vocab
+        elif name.lower() not in [v["name"].lower() for v in all_vocabs]:
+            all_vocabs.append(vocab)
 
     if not all_vocabs:
         known = {
@@ -1087,34 +1173,82 @@ def check_i2(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
 
     passed = []
     failed = []
+    related = []
     for vocab in all_vocabs:
+        name = vocab["name"]
         if check_vocabulary(metadata, vocab):
-            passed.append(vocab["name"])
+            passed.append(name)
+        elif (name in related_keywords
+              and check_vocabulary(metadata, related_keywords[name])):
+            # Only a topic keyword was found (e.g. "crop" for AGROVOC).
+            related.append(name)
         else:
-            failed.append(vocab["name"])
+            failed.append(name)
 
-    if not failed:
+    # Second question: is each detected vocabulary FAIR enough itself?
+    min_level = profile.min_vocab_fairness_level or "none"
+    levels = {}
+    too_low = []
+    if min_level != "none":
+        for name in passed:
+            result = (vocab_fairness or {}).get(name)
+            if result is None:
+                result = lookup_known_vocab(name) or {}
+            levels[name] = result.get("level", "unknown")
+            if not meets_fairness_threshold(result, min_level):
+                too_low.append(name)
+
+    def label(name: str) -> str:
+        return (f"{name} (FAIR level: {levels[name]})"
+                if name in levels else name)
+
+    if passed and not (failed or related or too_low):
+        evidence = f"Vocabularies confirmed: {', '.join(map(label, passed))}"
+        if min_level != "none":
+            evidence += f". Minimum required level: {min_level}"
         return MetricResult(
             metric_id="I2",
             principle="I",
             priority="important",
             status="pass",
             description="Metadata uses all required vocabularies",
-            evidence=f"Vocabularies confirmed: {', '.join(passed)}"
+            evidence=evidence
         )
-    if passed:
+    if passed or related:
+        parts = []
+        advice = []
+        if passed:
+            parts.append(f"Found: {', '.join(map(label, passed))}")
+        if related:
+            parts.append(f"Only related keywords found for: "
+                         f"{', '.join(related)}")
+        if failed:
+            parts.append(f"Not detected: {', '.join(failed)}")
+        if too_low:
+            parts.append(f"Minimum required FAIR level: {min_level}")
+            advice.append(
+                f"The vocabulary FAIR level could not be confirmed as "
+                f"'{min_level}' for: {', '.join(too_low)}. Check its URL in "
+                f"the profile, or choose a vocabulary that is resolvable, "
+                f"machine-readable and licensed.")
+        if failed or related:
+            advice.insert(0,
+                f"Add references to: {', '.join(failed + related)}. "
+                f"Ensure metadata uses these vocabularies and that "
+                f"the repository exposes them through its API.")
+            description = "Some required vocabularies not detected"
+        else:
+            description = ("Vocabulary detected, but its FAIR level is below "
+                           "the minimum of this profile or unverified")
         return MetricResult(
             metric_id="I2",
             principle="I",
             priority="important",
             status="partial",
-            description="Some required vocabularies not detected",
-            evidence=f"Found: {', '.join(passed)} | "
-                f"Not detected: {', '.join(failed)}. "
-                f"Note: detection depends on repository API response.",
-            recommendation=f"Add references to: {', '.join(failed)}. "
-                f"Ensure metadata uses these vocabularies and that "
-                f"the repository exposes them through its API."
+            description=description,
+            evidence=(" | ".join(parts) +
+                      ". Note: detection depends on repository API response."),
+            recommendation=" ".join(advice)
         )
     return MetricResult(
         metric_id="I2",
@@ -1145,7 +1279,9 @@ def check_i3(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
     """
     # ── FAIR-Checker style: URL authority count ────────────────
     if profile.min_url_authorities > 0:
-        search = str(metadata.core.dict()) + str(metadata.custom)
+        search = str(metadata.core.dict()) + str({
+            k: v for k, v in metadata.custom.items()
+            if k != "_jsonld_context"})
         # Extract all hostnames from URLs in the metadata
         raw_urls = re.findall(r"https?://([^/\s\"\'>\]]+)", search)
         # Normalise: strip common suffixes, lower-case
@@ -1161,7 +1297,7 @@ def check_i3(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
             return MetricResult(
                 metric_id="I3",
                 principle="I",
-                priority="important",
+                priority="useful",
                 status="pass",
                 description=(
                     f"Metadata references {n} distinct URL "
@@ -1177,7 +1313,7 @@ def check_i3(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
         return MetricResult(
             metric_id="I3",
             principle="I",
-            priority="important",
+            priority="useful",
             status="partial" if n > 0 else "fail",
             description=(
                 f"Insufficient URL authorities in metadata "
@@ -1212,7 +1348,7 @@ def check_i3(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
         return MetricResult(
             metric_id="I3",
             principle="I",
-            priority="important",
+            priority="useful",
             status="pass",
             description="Metadata includes qualified references to "
                 "related resources",
@@ -1223,7 +1359,7 @@ def check_i3(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
         return MetricResult(
             metric_id="I3",
             principle="I",
-            priority="important",
+            priority="useful",
             status="fail",
             description="No qualified references found — required by "
                 "this profile",
@@ -1235,7 +1371,7 @@ def check_i3(metadata: NormalizedMetadata, profile: Profile) -> MetricResult:
     return MetricResult(
         metric_id="I3",
         principle="I",
-        priority="important",
+        priority="useful",
         status="partial",
         description="No qualified references found in metadata",
         evidence="No relatedIdentifiers or citation links detected",
@@ -1720,12 +1856,8 @@ def check_r1_3(metadata: NormalizedMetadata,
             url = metadata.core.access_url
             if url:
                 try:
-                    import requests as _req
-                    lp = _req.get(
-                        url,
-                        headers={"User-Agent": "ProFAIR/1.0"},
-                        timeout=8,
-                    )
+                    lp = get_landing_page(
+                        url, {"User-Agent": "ProFAIR/1.0"})
                     if "text/html" in lp.headers.get("content-type", "").lower():
                         lp_text = lp.text.lower()
                         still_missing: list = []
@@ -1862,9 +1994,8 @@ def calculate_score(results: list, principle: str) -> float:
 def run_assessment(metadata: NormalizedMetadata,
                    profile_name: str = "generic",
                    vocab_fairness=None) -> AssessmentReport:
-    # vocab_fairness is accepted for backward-compatibility with main.py callers
-    # that call assess_vocab_fairness() externally. Vocabulary evaluation is now
-    # handled internally by check_i2() using the profile's min_vocab_fairness_level.
+    # vocab_fairness is the result of assess_vocab_fairness(), called in main.py.
+    # check_i2() compares it with the profile's min_vocab_fairness_level.
     profile = load_profile(profile_name)
 
     results = [
@@ -1877,7 +2008,7 @@ def run_assessment(metadata: NormalizedMetadata,
         check_a1_2(metadata, profile),
         check_a2(metadata, profile),
         check_i1(metadata, profile),
-        check_i2(metadata, profile),
+        check_i2(metadata, profile, vocab_fairness),
         check_i3(metadata, profile),
         check_r1(metadata, profile),
         check_r1_1(metadata, profile),

@@ -37,10 +37,10 @@ JSONLD_CONTEXT_VOCAB_MAP = {
     'darwincore': 'darwin core, dwc:',
     'agrovoc': 'agrovoc',
     'aims.fao.org': 'agrovoc',
-    'mesh': 'mesh',
-    'nlm.nih.gov': 'mesh',
+    'mesh:': 'mesh',
+    'id.nlm.nih.gov/mesh': 'mesh',
     'envo': 'envo',
-    'obolibrary.org': 'envo',
+    'purl.obolibrary.org/obo/envo': 'envo',
     'ddi': 'ddi',
     'ddialliance': 'ddi',
 }
@@ -78,12 +78,20 @@ def extract_jsonld_extras(jsonld: dict) -> dict:
     full_str = json.dumps(jsonld).lower()
 
     for pattern, vocab_name in JSONLD_CONTEXT_VOCAB_MAP.items():
-        if pattern.lower() in context_str or pattern.lower() in full_str:
+        # A name must start a word: "ddi" is not found inside "additional".
+        if re.search(rf"(?<![a-z0-9]){re.escape(pattern.lower())}",
+                     context_str + " " + full_str):
             for name in vocab_name.split(','):
                 detected_vocabs.add(name.strip())
 
     if detected_vocabs:
-        extras["_jsonld_vocabularies"] = ", ".join(detected_vocabs)
+        extras["_jsonld_vocabularies"] = ", ".join(sorted(detected_vocabs))
+
+    # Keep the namespaces themselves: the F-UJI and FAIR-Checker style checks
+    # look for namespace URIs, not for vocabulary names.
+    if context:
+        extras["_jsonld_context"] = json.dumps(
+            {"@context": context, "@type": jsonld.get("@type", "")})[:3000]
 
     # Extract encoding format from JSON-LD
     fmt = (

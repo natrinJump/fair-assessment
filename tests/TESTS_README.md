@@ -7,7 +7,7 @@ It covers all 15 FAIR metric check functions with known inputs and expected
 outputs. Tests run directly against the metric functions without any database
 or external API calls, making them fast and fully reproducible.
 
-**52 tests total — all should pass.**
+**91 tests in `test_evaluator.py` and 9 in `test_export.py` — all should pass.**
 
 ---
 
@@ -18,12 +18,13 @@ or external API calls, making them fast and fully reproducible.
 | F1 | DOI, ARK, Handle, W3ID, URL, BioSample; missing identifier; wrong type; custom prefix and regex rules | 10 |
 | F2 | All fields present; partial; all missing; no fields configured; custom domain fields; deduplication | 6 |
 | F3, F4 | Identifier and URL present; missing; discoverability disabled | 6 |
-| A1, A1.1, A1.2, A2 | HTTPS, HTTP, no URL; open and proprietary licences; title presence | 12 |
+| A1, A1.1, A1.2, A2 | HTTPS, HTTP, no URL; open and proprietary licences; title presence | 13 |
 | I1 | Accepted format; not accepted; no format declared | 4 |
-| I2 | No vocabulary required; detected; not detected; partial detection; vocabulary FAIR level met and not met; deduplication | 8 |
+| I2 | No vocabulary required; detected; not detected; partial detection; vocabulary FAIR level met, not met and unverified; short names inside other words; related keywords only; deduplication | 15 |
 | I3 | Related identifier present; not present; required | 3 |
-| R1, R1.1, R1.2, R1.3 | Full and partial presence; licence matching; required licence; provenance; format standards | 13 |
+| R1, R1.1, R1.2, R1.3 | Full and partial presence; licence matching; required licence; provenance; format standards | 16 |
 | Scoring | All pass, all fail, partial scoring; maturity level boundaries (40, 60, 80) | 11 |
+| Domain profile integration | Same dataset under generic and domain profiles | 7 |
 
 The final class (`TestDomainProfileIntegration`) contains integration tests
 that replicate real-world assessment scenarios: the same dataset returns
@@ -57,7 +58,7 @@ pip install pytest
 From the project root directory (`fair-assessment/`):
 
 ```bash
-# Run all 52 tests
+# Run all 91 evaluator tests
 pytest tests/test_evaluator.py -v
 
 # Run a specific metric class only
@@ -79,7 +80,7 @@ tests/test_evaluator.py::TestF1::test_pass_ark_identifier PASSED
 ...
 tests/test_evaluator.py::TestDomainProfileIntegration::test_generic_profile_passes_where_domain_fails PASSED
 
-52 passed in X.XXs
+91 passed in X.XXs
 ```
 
 ---

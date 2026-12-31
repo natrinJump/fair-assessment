@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException, UploadFile, File
+import json
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.services.vocabulary_service import assess_vocab_fairness
 from contextlib import asynccontextmanager
@@ -13,7 +14,7 @@ from app.services.profile_service import (
     get_profile_by_domain
 )
 from app.services.history_service import (
-    save_assessment, get_history_by_doi, get_all_history,
+    get_history_by_doi, get_all_history,
     get_assessment_by_id, delete_assessment
 )
 
@@ -80,6 +81,18 @@ def get_resource_uri(value: str):
     return KNOWN_RESOURCE_URIS.get(value.lower().strip())
 
 
+# Property that holds the complete ProFAIR settings inside an exported FIP.
+# The FIP vocabulary has no terms for detection keywords or behaviour flags,
+# so without it an exported profile could not be imported again unchanged.
+PROFAIR_CONFIG = "https://fair-assessment-api.netlify.app/terms#configuration"
+
+
+def turtle_string(value: str) -> str:
+    """Escape a value for use inside a quoted Turtle string."""
+    return (value.replace("\\", "\\\\").replace('"', '\\"')
+            .replace("\n", "\\n").replace("\r", "\\r"))
+
+
 def generate_turtle(profile: dict) -> str:
     name = profile["name"]
     domain = profile["domain"]
@@ -102,6 +115,9 @@ def generate_turtle(profile: dict) -> str:
     lines.append(f"    dcterms:title \"{name}\" ;")
     lines.append(f"    dcterms:description \"FAIR Implementation Profile for {domain} domain\" ;")
     lines.append(f"    dcterms:subject \"{domain}\" ;")
+    config = {k: v for k, v in profile.items() if k != "id"}
+    lines.append(f"    <{PROFAIR_CONFIG}> "
+                 f"\"{turtle_string(json.dumps(config))}\" ;")
 
     # collect all declaration URIs
     declarations = []
@@ -259,13 +275,13 @@ def normalize_by_source(raw: dict, doi: str, custom_fields: list = None):
     )
     source = raw.get("source", "generic")
     if source == "datacite":
-        return normalize_datacite(raw, doi)
+        return normalize_datacite(raw, doi, custom_fields)
     elif source == "ark":
-        return normalize_ark(raw, doi)
+        return normalize_ark(raw, doi, custom_fields)
     elif source == "url":
-        return normalize_url(raw, doi)
+        return normalize_url(raw, doi, custom_fields)
     else:
-        return normalize_generic(raw, doi)
+        return normalize_generic(raw, doi, custom_fields)
 
 
 def load_profile_obj(profile_name: str):
@@ -331,25 +347,6 @@ async def assess_from_metadata(data: dict, profile: str = "generic"):
         loaded_profile = load_profile_obj(profile)
         vocab_fairness = await assess_vocab_fairness(loaded_profile)
         report = run_assessment(normalized, profile, vocab_fairness=vocab_fairness)
-        return report
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.post("/assess/upload")
-async def assess_upload(file: UploadFile = File(...), profile: str = "generic"):
-    try:
-        content = await file.read()
-        filename = file.filename.lower()
-        from app.services.normalizer import normalize_from_upload
-        normalized = normalize_from_upload(content, filename, profile)
-        loaded_profile = load_profile_obj(profile)
-        vocab_fairness = await assess_vocab_fairness(loaded_profile)
-        report = run_assessment(normalized, profile, vocab_fairness=vocab_fairness)
-        profile_data = get_profile_by_domain(profile) or get_profile_by_name(profile)
-        save_assessment(report, profile_snapshot=profile_data)
         return report
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -436,6 +433,18 @@ def export_profile_turtle(name: str):
                 f'attachment; filename="{name.replace(" ", "_")}_FIP.ttl"'
         }
     )
+
+
+@app.post("/export/turtle")
+def export_snapshot_turtle(snapshot: dict):
+    """Export the profile snapshot of a past run. The browser sends the
+    snapshot, because assessment history is not stored on the server."""
+    from fastapi.responses import Response
+    if not snapshot.get("name") or not snapshot.get("domain"):
+        raise HTTPException(status_code=400,
+                            detail="The snapshot needs a name and a domain")
+    return Response(content=generate_turtle(snapshot),
+                    media_type="text/turtle")
 
 
 @app.delete("/profiles/{name}")

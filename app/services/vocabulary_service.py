@@ -1,3 +1,4 @@
+import re
 import httpx
 from typing import Optional
 
@@ -31,6 +32,24 @@ KNOWN_VOCAB_FAIR = {
         "license": "CC0",
         "note": "ENVO: Resolvable PURL, OWL/RDF machine-readable, CC0 licence. "
                 "OBO Foundry member. Meets full FAIR vocabulary criteria."
+    },
+    "gene ontology": {
+        "level": "full", "score": 90,
+        "uri": "http://purl.obolibrary.org/obo/go.owl",
+        "format": "OWL/OBO/JSON",
+        "license": "CC-BY 4.0",
+        "note": "Gene Ontology: resolvable PURL, OWL machine-readable, "
+                "CC-BY 4.0 licence. OBO Foundry member. "
+                "Meets full FAIR vocabulary criteria."
+    },
+    "darwin core": {
+        "level": "full", "score": 90,
+        "uri": "http://rs.tdwg.org/dwc/terms/",
+        "format": "RDF/Turtle/JSON-LD",
+        "license": "CC-BY 4.0",
+        "note": "Darwin Core: resolvable URIs, RDF/XML, Turtle and JSON-LD "
+                "machine-readable, CC-BY 4.0 licence. TDWG standard. "
+                "Meets full FAIR vocabulary criteria."
     },
     "ddi": {
         "level": "standard", "score": 65,
@@ -101,7 +120,9 @@ def lookup_known_vocab(vocab_name: str) -> Optional[dict]:
     """Check if the vocabulary matches any known pre-verified entry."""
     name_lower = vocab_name.lower().strip()
     for key, data in KNOWN_VOCAB_FAIR.items():
-        if key in name_lower or name_lower in key:
+        # whole-word match, so "DDI" does not match "additional terms"
+        if re.search(rf"(?<![a-z0-9]){re.escape(key)}(?![a-z0-9])",
+                     name_lower):
             return data
     return None
 
@@ -167,14 +188,15 @@ async def check_vocab_fairness_live(vocab: dict) -> dict:
                 f"(Content-Type: {content_type.split(';')[0].strip()})"
             )
 
-        # Full: licence information in response
+        # Full: Standard + licence information in response
         text = r.text[:5000].lower()
         licence_indicators = [
             "license", "licence", "creative commons", "cc-by", "cc0",
             "copyright", "rights", "dcterms:license", "schema:license",
             "dcterms:rights", "owl:versioninfo"
         ]
-        if any(ind in text for ind in licence_indicators):
+        has_licence = any(ind in text for ind in licence_indicators)
+        if has_licence and level == "standard":
             score = 80
             level = "full"
             notes.append("Licence information detected in vocabulary response")

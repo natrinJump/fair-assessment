@@ -4,7 +4,7 @@
   "accepted_identifiers": ["doi"], 
   "custom_identifiers": [],
   "required_metadata_fields": ["title", "description", "creator", "license"],
-  "custom_metadata_fields": ["spatial_resolution", "temporal_covera ", "sensor_type"],
+  "custom_metadata_fields": ["spatial_resolution", "temporal_coverage", "sensor_type"],
   "check_discoverability": true,
   "accepted_formats": ["netcdf", "json-ld", "csv"], 
   "required_vocabulary": "ENVO",
