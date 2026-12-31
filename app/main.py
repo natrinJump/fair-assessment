@@ -1,4 +1,5 @@
 import json
+import traceback
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from app.services.vocabulary_service import assess_vocab_fairness
@@ -394,9 +395,13 @@ async def ai_suggest(data: dict, request: Request):
         raise HTTPException(status_code=503, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception:
-        raise HTTPException(status_code=500,
-                            detail="Something went wrong. Please try again.")
+    except Exception as e:
+        # Written to the log of the server, so that the cause can be found
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Something went wrong ({type(e).__name__}). "
+                   "Please try again.")
 
 
 @app.get("/profiles")

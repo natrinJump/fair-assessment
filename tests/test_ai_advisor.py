@@ -1,6 +1,8 @@
 """Tests for Ask AI. No real AI service is called: its answers are imitated."""
 import copy
 import json
+import os
+import random
 
 import httpx
 import pytest
@@ -254,3 +256,64 @@ def test_unknown_names_are_not_ticked_for_the_user():
 
 def test_kept_settings_change_nothing():
     assert all(r["apply"] == {} for r in rows(ANSWER).values())
+
+
+def all_profiles():
+    for name in sorted(os.listdir("profiles")):
+        with open(os.path.join("profiles", name), encoding="utf-8") as f:
+            yield json.load(f)
+
+
+def test_every_profile_works_when_nothing_is_suggested():
+    for profile in all_profiles():
+        for settings in ({}, {"I2": {"vocabularies": [],
+                                     "minimum_level": "standard"}}):
+            result = ai.build_rows({"settings": settings}, profile)
+            assert not any(r["changed"] for r in result
+                           if r["title"] != "Minimum vocabulary FAIR level")
+
+
+def test_every_profile_works_with_strange_answers():
+    """Thousands of random answers, many of them wrong on purpose."""
+    from app.models.metadata import CoreMetadata, NormalizedMetadata
+    from app.models.profile import Profile
+    from app.services.evaluator import check_f2, check_i2, check_r1_1
+    rng = random.Random(1)
+    metadata = NormalizedMetadata(source="t", raw_identifier="x",
+                                  core=CoreMetadata(title="A title"))
+    values = [None, "", "none", "doi", "csv", "AGROVOC", "Gene Ontology",
+              "Made Up", "cc-by", "title", "New Field", "standard", 5, 0.5,
+              True, False, [], {}, "x" * 500, "<b>text</b>", "a, b"]
+    keys = ["identifiers", "metadata_fields", "formats", "vocabularies",
+            "minimum_level", "require_references", "accepted_licenses",
+            "required_license", "provenance_fields", "community_standard",
+            "reason"]
+    parts = ["F1", "F2", "I1", "I2", "I3", "R1_1", "R1_2", "R1_3"]
+    for profile in all_profiles():
+        for _ in range(400):
+            settings = {part: {key: (rng.choice(values) if rng.random() < .4
+                                     else rng.sample(values, rng.randint(0, 5)))
+                               for key in keys if rng.random() < .8}
+                        for part in parts if rng.random() < .9}
+            accepted = copy.deepcopy(profile)
+            for row in ai.build_rows({"settings": settings}, profile):
+                json.dumps(row)
+                assert isinstance(row["suggested"], str)
+                accepted.update(row["apply"])
+            new = Profile(**accepted)
+            for check in (check_f2, check_i2, check_r1_1):
+                assert check(metadata, new).status in (
+                    "pass", "partial", "fail")
+
+
+def test_generic_profile_through_the_website(monkeypatch):
+    generic = next(p for p in all_profiles() if p["domain"] == "generic")
+    monkeypatch.setattr(ai, "get_profile_by_domain", lambda d: generic)
+    a = copy.deepcopy(ANSWER)
+    a["profile"] = "generic"
+    a["settings"]["I2"] = {"vocabularies": [], "minimum_level": "none",
+                           "reason": ""}
+    provider(monkeypatch, (200, a))
+    response = client.post("/ai/suggest", json=UPLOAD)
+    assert response.status_code == 200, response.text
+    assert response.json()["profile"]["name"] == generic["name"]

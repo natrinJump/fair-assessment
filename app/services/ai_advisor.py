@@ -376,7 +376,7 @@ def build_rows(answer: dict, base: dict) -> list:
         changed = ({s.lower() for s in suggested} != {n.lower() for n in now})
         add(metric, title, _show(now), _show(suggested if changed else now),
             changed, reason, note if changed else "",
-            apply(suggested) if apply else None, verify)
+            apply(suggested) if apply and changed else None, verify)
 
     p = part("F1")
     add_list("F1", "Accepted identifiers", "identifiers",
@@ -414,7 +414,8 @@ def build_rows(answer: dict, base: dict) -> list:
              apply=lambda v: vocabulary_fields(v, base), verify=bool(unknown))
     level = str(p.get("minimum_level", "")).lower()
     now = current["minimum_vocabulary_level"]
-    if level in LEVELS and level != now:
+    # Without a vocabulary there is nothing that could have a level
+    if level in LEVELS and level != now and (names or known):
         add("I2", "Minimum vocabulary FAIR level", now, level, True,
             p.get("reason"), apply={"min_vocab_fairness_level": level})
 
