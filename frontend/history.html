@@ -4,38 +4,46 @@
     <meta charset="UTF-8">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='15' fill='%231a73e8'/%3E%3Ctext y='68' x='50' text-anchor='middle' font-size='42' font-weight='bold' font-family='Arial,sans-serif' fill='white'%3EPF%3C/text%3E%3C/svg%3E">
     <title>History - ProFAIR</title>
+    <script>
+        // Apply the chosen theme before the page is drawn. Dark is the default.
+        try {
+            if (localStorage.getItem('theme') === 'light') {
+                document.documentElement.dataset.theme = 'light';
+            }
+        } catch (e) { /* keep dark */ }
+    </script>
     <link rel="stylesheet" href="style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <style>
-        .run-item { border: 1px solid #e0e0e0; border-radius: 6px; margin-bottom: 0.75rem; overflow: hidden; }
-        .run-header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; cursor: pointer; background: white; transition: background 0.15s; }
-        .run-header:hover { background: #f8f9fa; }
-        .run-header.expanded { background: #e8f0fe; }
-        .run-score { font-size: 1.2rem; font-weight: 700; color: #1a73e8; }
+        .run-item { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 0.75rem; overflow: hidden; }
+        .run-header { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; cursor: pointer; background: var(--surface); transition: background 0.15s; }
+        .run-header:hover { background: var(--surface-2); }
+        .run-header.expanded { background: var(--accent-bg); }
+        .run-score { font-size: 1.2rem; font-weight: 700; color: var(--accent-text); }
         .run-actions { display: flex; gap: 0.5rem; align-items: center; }
         .btn-sm { padding: 0.3rem 0.75rem; font-size: 0.8rem; border-radius: 4px; border: none; cursor: pointer; font-weight: 500; }
-        .btn-sm-secondary { background: white; color: #1a73e8; border: 1px solid #1a73e8; }
-        .btn-sm-secondary:hover { background: #e8f0fe; }
-        .btn-sm-danger { background: white; color: #c5221f; border: 1px solid #d93025; }
-        .btn-sm-danger:hover { background: #fce8e6; }
-        .btn-sm-fip { background: white; color: #137333; border: 1px solid #0f9d58; }
-        .btn-sm-fip:hover { background: #e6f4ea; }
-        .btn-sm-restore { background: white; color: #7b5ea7; border: 1px solid #7b5ea7; }
-        .btn-sm-restore:hover { background: #f3eeff; }
-        .run-details { display: none; padding: 1rem; border-top: 1px solid #e0e0e0; background: #fafafa; }
+        .btn-sm-secondary { background: var(--surface); color: var(--accent-text); border: 1px solid var(--accent); }
+        .btn-sm-secondary:hover { background: var(--accent-bg); }
+        .btn-sm-danger { background: var(--surface); color: var(--bad-text); border: 1px solid var(--bad-mark); }
+        .btn-sm-danger:hover { background: var(--bad-bg); }
+        .btn-sm-fip { background: var(--surface); color: var(--good-text); border: 1px solid var(--good-mark); }
+        .btn-sm-fip:hover { background: var(--good-bg); }
+        .btn-sm-restore { background: var(--surface); color: var(--purple-text); border: 1px solid var(--purple-mark); }
+        .btn-sm-restore:hover { background: var(--purple-bg); }
+        .run-details { display: none; padding: 1rem; border-top: 1px solid var(--border); background: var(--surface-2); }
         .run-details.show { display: block; }
         .mini-scores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
-        .mini-score { text-align: center; padding: 0.5rem; border-radius: 6px; background: white; border: 1px solid #e0e0e0; }
-        .mini-score .label { font-size: 0.8rem; color: #666; }
+        .mini-score { text-align: center; padding: 0.5rem; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); }
+        .mini-score .label { font-size: 0.8rem; color: var(--text-muted); }
         .mini-score .value { font-size: 1rem; font-weight: 700; }
-        .metric-mini { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; font-size: 0.8rem; border-bottom: 1px solid #f0f0f0; }
+        .metric-mini { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; font-size: 0.8rem; border-bottom: 1px solid var(--border); }
         .metric-mini:last-child { border-bottom: none; }
         .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-        .dot.pass { background: #0f9d58; }
-        .dot.partial { background: #f4b400; }
-        .dot.fail { background: #db4437; }
-        .metric-mini .mid-text { flex: 1; color: #444; }
-        .metric-mini .rec { font-size: 0.8rem; color: #c5221f; margin-top: 0.2rem; }
+        .dot.pass { background: var(--good-mark); }
+        .dot.partial { background: var(--warn-mark); }
+        .dot.fail { background: var(--bad-mark); }
+        .metric-mini .mid-text { flex: 1; color: var(--text-soft); }
+        .metric-mini .rec { font-size: 0.8rem; color: var(--bad-text); margin-top: 0.2rem; }
     </style>
 </head>
 <body>
@@ -46,16 +54,18 @@
     <a href="assess.html">Assess</a>
     <a href="compare.html">Compare</a>
     <a href="history.html">History</a>
+    <a href="ask-ai.html">Ask AI</a>
     <a href="about.html">About</a>
-    <span style="font-size:0.8rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
+    <span style="font-size:0.8rem;opacity:0.95;margin-left:auto;padding-left:1rem;white-space:nowrap">
         Free hosting &mdash; may take a moment to wake up
     </span>
+    <button type="button" class="theme-btn" id="theme-btn" onclick="toggleTheme()">Light mode</button>
 </nav>
 
 <div class="container">
     <div class="card no-print">
         <h2>Assessment History</h2>
-        <p style="font-size:0.8rem;color:#666;margin-bottom:0.75rem">
+        <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.75rem">
             History is stored locally in your browser and is not shared with other users.
         </p>
         <div style="display:flex;gap:0.75rem;align-items:center">
@@ -64,7 +74,7 @@
                 style="flex:1;margin-bottom:0"
                 oninput="loadHistory()">
             <button type="button" class="btn btn-secondary"
-                style="color:#c5221f;border-color:#d93025"
+                style="color:var(--bad-text);border-color:var(--bad-mark)"
                 onclick="clearAll()">Clear All History</button>
         </div>
     </div>
@@ -81,17 +91,17 @@ var expandedRunId = null;
 var groupedData = {};
 
 function getMaturityColor(level) {
-    if (level === 'Advanced') return '#137333';
-    if (level === 'Intermediate') return '#1557b0';
-    if (level === 'Initial') return '#935000';
-    return '#c5221f';
+    if (level === 'Advanced') return 'var(--good-text)';
+    if (level === 'Intermediate') return 'var(--accent-strong)';
+    if (level === 'Initial') return 'var(--warn-text)';
+    return 'var(--bad-text)';
 }
 
 function getMaturityBg(level) {
-    if (level === 'Advanced') return '#e6f4ea';
-    if (level === 'Intermediate') return '#e8f0fe';
-    if (level === 'Initial') return '#fef7e0';
-    return '#fce8e6';
+    if (level === 'Advanced') return 'var(--good-bg)';
+    if (level === 'Intermediate') return 'var(--accent-bg)';
+    if (level === 'Initial') return 'var(--warn-bg)';
+    return 'var(--bad-bg)';
 }
 
 function clearAll() {
@@ -141,7 +151,7 @@ function loadHistory() {
             html += '</div></div>';
 
             if (runs.length > 1) {
-                html += '<div style="margin-bottom:1rem;padding:0.5rem;background:#fafafa;border-radius:6px">';
+                html += '<div style="margin-bottom:1rem;padding:0.5rem;background:var(--surface-2);border-radius:6px">';
                 html += '<canvas id="chart-' + safeId + '" height="80"></canvas>';
                 html += '</div>';
             }
@@ -154,7 +164,7 @@ function loadHistory() {
                         : run.overall_score < prev.overall_score
                             ? '<span class="history-trend down">&#8595; dropped</span>'
                             : '<span class="history-trend">&#8594; no change</span>')
-                    : '<span style="font-size:0.8rem;color:#666">initial run</span>';
+                    : '<span style="font-size:0.8rem;color:var(--text-muted)">initial run</span>';
 
                 var maturityHtml = '';
                 if (run.maturity_level) {
@@ -166,14 +176,14 @@ function loadHistory() {
                 html += '<div class="run-header" id="run-header-' + run.id + '" onclick="toggleRun(' + run.id + ')">';
                 html += '<div>';
                 html += '<div style="font-size:0.875rem;font-weight:500">Run ' + (runs.length - i) + ' &mdash; ' + run.profile_name + '</div>';
-                html += '<div style="font-size:0.8rem;color:#666;margin-top:2px">' + formatDate(run.created_at) + '</div>';
+                html += '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px">' + formatDate(run.created_at) + '</div>';
                 html += '<div style="margin-top:4px">' + trend + '</div>';
                 html += '</div>';
                 html += '<div style="display:flex;align-items:center;gap:1rem">';
                 html += '<div style="text-align:right">';
                 html += '<div class="run-score" style="color:' + scoreColor(run.overall_score) + '">' + formatScore(run.overall_score) + '</div>';
                 html += maturityHtml;
-                html += '<div style="font-size:0.8rem;color:#666">F:' + Math.round(run.f_score) + ' A:' + Math.round(run.a_score) + ' I:' + Math.round(run.i_score) + ' R:' + Math.round(run.r_score) + '</div>';
+                html += '<div style="font-size:0.8rem;color:var(--text-muted)">F:' + Math.round(run.f_score) + ' A:' + Math.round(run.a_score) + ' I:' + Math.round(run.i_score) + ' R:' + Math.round(run.r_score) + '</div>';
                 html += '</div>';
                 html += '<div class="run-actions no-print" onclick="event.stopPropagation()">';
                 html += '<button type="button" class="btn-sm btn-sm-secondary" onclick="exportJSON(' + run.id + ')">JSON</button>';
@@ -205,11 +215,13 @@ function loadHistory() {
                         datasets: [{
                             label: 'Overall Score',
                             data: sorted.map(function(r) { return r.overall_score; }),
-                            borderColor: '#1a73e8',
-                            backgroundColor: 'rgba(26,115,232,0.15)',
+                            colorVar: '--series-1',
+                            fillVar: '--series-fill',
+                            borderColor: cssVar('--series-1'),
+                            backgroundColor: cssVar('--series-fill'),
+                            pointBackgroundColor: cssVar('--series-1'),
                             borderWidth: 2.5,
                             pointRadius: 5,
-                            pointBackgroundColor: '#1a73e8',
                             tension: 0.3,
                             fill: true
                         }]
@@ -218,7 +230,7 @@ function loadHistory() {
                         responsive: true,
                         plugins: {
                             legend: { position: 'top', labels: { font: { size: 13 }, boxWidth: 12, padding: 8 } },
-                            title: { display: true, text: 'Score Trend Over Runs', font: { size: 14 }, color: '#444' }
+                            title: { display: true, text: 'Score Trend Over Runs', font: { size: 14 }, color: 'var(--text-soft)' }
                         },
                         scales: {
                             y: { min: 0, max: 100, ticks: { font: { size: 12 }, callback: function(val) { return val + '%'; } }, grid: { color: 'rgba(0,0,0,0.05)' } },
@@ -227,6 +239,7 @@ function loadHistory() {
                     }
                 });
             });
+            applyChartTheme();
         }, 50);
 
     } catch(e) {
@@ -235,7 +248,7 @@ function loadHistory() {
 }
 
 function renderRunDetails(run) {
-    if (!run.results) return '<p style="color:#666;font-size:0.875rem">No details available.</p>';
+    if (!run.results) return '<p style="color:var(--text-muted);font-size:0.875rem">No details available.</p>';
 
     var html = '';
 
@@ -243,21 +256,21 @@ function renderRunDetails(run) {
         var mc = getMaturityColor(run.maturity_level);
         var mb = getMaturityBg(run.maturity_level);
         html += '<div style="margin-bottom:0.75rem;padding:0.6rem 0.75rem;border-radius:6px;border-left:4px solid ' + mc + ';background:' + mb + '">';
-        html += '<div style="font-size:0.8rem;color:#666">Maturity Level</div>';
+        html += '<div style="font-size:0.8rem;color:var(--text-muted)">Maturity Level</div>';
         html += '<div style="font-weight:700;color:' + mc + '">' + run.maturity_level + '</div>';
-        html += '<div style="font-size:0.8rem;color:#555;margin-top:2px">' + (run.maturity_description || '') + '</div>';
+        html += '<div style="font-size:0.8rem;color:var(--text-soft);margin-top:2px">' + (run.maturity_description || '') + '</div>';
         html += '</div>';
     }
 
     var snap = run.profile_snapshot;
     if (snap && snap.name) {
-        html += '<div style="margin-bottom:0.75rem;padding:0.6rem 0.75rem;background:#f8f9fa;border-radius:6px;font-size:0.8rem">';
-        html += '<div style="font-weight:600;margin-bottom:0.35rem;color:#444">Profile used: ' + snap.name + '</div>';
-        html += '<div style="color:#666">Identifiers: ' + (snap.accepted_identifiers || []).join(', ') + '</div>';
-        html += '<div style="color:#666">Formats: ' + (snap.accepted_formats || []).join(', ') + '</div>';
-        html += '<div style="color:#666">Required fields: ' + (snap.required_metadata_fields || []).join(', ') + '</div>';
-        if (snap.required_vocabulary) html += '<div style="color:#666">Vocabulary: ' + snap.required_vocabulary + '</div>';
-        if (snap.community_standard) html += '<div style="color:#666">Community standard: ' + snap.community_standard + '</div>';
+        html += '<div style="margin-bottom:0.75rem;padding:0.6rem 0.75rem;background:var(--surface-2);border-radius:6px;font-size:0.8rem">';
+        html += '<div style="font-weight:600;margin-bottom:0.35rem;color:var(--text-soft)">Profile used: ' + snap.name + '</div>';
+        html += '<div style="color:var(--text-muted)">Identifiers: ' + (snap.accepted_identifiers || []).join(', ') + '</div>';
+        html += '<div style="color:var(--text-muted)">Formats: ' + (snap.accepted_formats || []).join(', ') + '</div>';
+        html += '<div style="color:var(--text-muted)">Required fields: ' + (snap.required_metadata_fields || []).join(', ') + '</div>';
+        if (snap.required_vocabulary) html += '<div style="color:var(--text-muted)">Vocabulary: ' + snap.required_vocabulary + '</div>';
+        if (snap.community_standard) html += '<div style="color:var(--text-muted)">Community standard: ' + snap.community_standard + '</div>';
         html += '</div>';
     }
 
@@ -272,18 +285,18 @@ function renderRunDetails(run) {
     run.results.forEach(function(r) {
         html += '<div class="metric-mini"><div class="dot ' + r.status + '"></div>';
         html += '<div><div class="mid-text"><strong>' + r.metric_id + '</strong> &mdash; ' + r.description;
-        html += ' <span style="font-size:0.8rem;color:#666">(' + r.priority + ')</span></div>';
-        if (r.evidence) html += '<div style="font-size:0.8rem;color:#555;margin-top:2px">' + (r.status === 'pass' ? '&#10003; ' : '&bull; ') + r.evidence + '</div>';
+        html += ' <span style="font-size:0.8rem;color:var(--text-muted)">(' + r.priority + ')</span></div>';
+        if (r.evidence) html += '<div style="font-size:0.8rem;color:var(--text-soft);margin-top:2px">' + (r.status === 'pass' ? '&#10003; ' : '&bull; ') + r.evidence + '</div>';
         if (r.recommendation) html += '<div class="rec">&rarr; ' + r.recommendation + '</div>';
         html += '</div></div>';
     });
 
     var recs = run.results.filter(function(r) { return r.recommendation; });
     if (recs.length > 0) {
-        html += '<div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid #e0e0e0">';
+        html += '<div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border)">';
         html += '<div style="font-size:0.8rem;font-weight:600;margin-bottom:0.5rem">Recommendations:</div>';
         recs.forEach(function(r) {
-            html += '<div style="font-size:0.8rem;color:#c5221f;margin-bottom:0.25rem">&middot; ' + r.recommendation + '</div>';
+            html += '<div style="font-size:0.8rem;color:var(--bad-text);margin-bottom:0.25rem">&middot; ' + r.recommendation + '</div>';
         });
         html += '</div>';
     }

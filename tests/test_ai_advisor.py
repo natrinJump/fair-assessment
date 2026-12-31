@@ -1,0 +1,224 @@
+"""Tests for Ask AI. No real AI service is called: its answers are imitated."""
+import copy
+import json
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+import app.main as main
+from app.services import ai_advisor as ai
+
+client = TestClient(main.app)
+
+PROFILE = {
+    "name": "Agriculture Profile", "domain": "agriculture",
+    "accepted_identifiers": ["doi"],
+    "required_metadata_fields": ["title", "description", "creator", "license"],
+    "custom_metadata_fields": ["crop_type"],
+    "accepted_formats": ["csv", "json-ld"],
+    "required_vocabulary": "AGROVOC",
+    "custom_vocabularies": [{"name": "AGROVOC"}],
+    "min_vocab_fairness_level": "standard",
+    "require_related_resources": False,
+    "accepted_licenses": ["cc-by", "cc0"], "required_license": "CC-BY",
+    "required_provenance_fields": ["creator", "provenance_date"],
+    "community_standard": "AGRIS",
+}
+ANSWER = {
+    "profile": "agriculture", "community": "Crop science",
+    "profile_reason": "The dataset is about crop yield.",
+    "other_profile": "none", "other_profile_reason": "",
+    "settings": {
+        "F1": {"identifiers": ["doi"], "reason": "r"},
+        "F2": {"metadata_fields": ["title", "description", "creator",
+                                   "license", "crop_type"], "reason": "r"},
+        "I1": {"formats": ["csv", "json-ld"], "reason": "r"},
+        "I2": {"vocabularies": ["AGROVOC"], "minimum_level": "standard",
+               "reason": "r"},
+        "I3": {"require_references": False, "reason": "r"},
+        "R1_1": {"accepted_licenses": ["cc-by", "cc0"],
+                 "required_license": "cc-by", "reason": "r"},
+        "R1_2": {"provenance_fields": ["creator", "provenance_date"],
+                 "reason": "r"},
+        "R1_3": {"community_standard": "AGRIS", "reason": "r"},
+    },
+}
+UPLOAD = {"metadata": {"title": "Crop yield", "creator": "Jane Doe",
+                       "description": "Yield of maize", "keywords": ["maize"]}}
+
+
+@pytest.fixture(autouse=True)
+def setup(monkeypatch):
+    monkeypatch.setenv("AI_API_KEY", "secret-key")
+    for name in ("AI_MODEL", "AI_BASE_URL", "AI_DAILY_LIMIT",
+                 "AI_HOURLY_LIMIT"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(ai, "get_profile_by_domain", lambda d: {
+        **PROFILE, "domain": d,
+        "name": "Agriculture Profile" if d == "agriculture" else d})
+    ai._requests.clear()
+
+
+def provider(monkeypatch, *replies):
+    """Imitates the AI service. Returns the list of requests it received."""
+    replies, seen = list(replies), []
+
+    def handle(request):
+        seen.append(request)
+        status, content = replies.pop(0)
+        if status != 200:
+            return httpx.Response(status, text="secret-key " + str(content))
+        text = content if isinstance(content, str) else json.dumps(content)
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": text}}]})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(ai.httpx, "AsyncClient", lambda **kw: real(
+        transport=httpx.MockTransport(handle), **kw))
+    return seen
+
+
+def rows(answer):
+    return {r["title"]: r for r in
+            ai.build_rows(answer, PROFILE)}
+
+
+def test_same_settings_are_reported_as_keep():
+    assert not any(r["changed"] for r in rows(ANSWER).values())
+
+
+def test_changes_are_found_by_profair_itself():
+    a = copy.deepcopy(ANSWER)
+    a["settings"]["I1"]["formats"] = ["csv", "json-ld", "netcdf"]
+    row = rows(a)["Accepted file formats"]
+    assert row["changed"] and row["suggested"] == "csv, json-ld, netcdf"
+
+
+def test_values_profair_does_not_know_are_removed():
+    a = copy.deepcopy(ANSWER)
+    a["settings"]["F1"]["identifiers"] = ["doi", "magic-id"]
+    a["settings"]["I1"]["formats"] = ["unknown"]
+    result = rows(a)
+    assert not result["Accepted identifiers"]["changed"]
+    assert not result["Accepted file formats"]["changed"]
+
+
+def test_unknown_vocabulary_gets_a_warning():
+    a = copy.deepcopy(ANSWER)
+    a["settings"]["I2"]["vocabularies"] = ["AGROVOC", "CropWords 3000"]
+    row = rows(a)["Vocabularies to check for"]
+    assert row["changed"] and "CropWords 3000" in row["note"]
+    assert "AGROVOC" not in row["note"]
+
+
+def test_field_names_are_cleaned_and_standard_fields_stay():
+    a = copy.deepcopy(ANSWER)
+    a["settings"]["F2"]["metadata_fields"] = ["Growing Season!"]
+    row = rows(a)["Required metadata fields"]
+    assert "growing_season" in row["suggested"]
+    assert "title" in row["suggested"]
+
+
+def test_damaged_answers_do_not_crash():
+    for settings in (None, [], {"F1": None, "I2": "x", "I3": []},
+                     {"I2": {"vocabularies": "x"}}):
+        assert ai.build_rows({"settings": settings}, PROFILE)
+
+
+def test_full_request_for_an_uploaded_file(monkeypatch):
+    seen = provider(monkeypatch, (200, ANSWER))
+    response = client.post("/ai/suggest", json=UPLOAD)
+    assert response.status_code == 200
+    assert response.json()["profile"]["name"] == "Agriculture Profile"
+    sent = seen[0].content.decode()
+    assert "maize" in sent and "Jane Doe" not in sent
+    assert "secret-key" not in response.text
+
+
+def test_doi_request_includes_the_keywords(monkeypatch):
+    async def fetch(_):
+        return {"source": "datacite", "jsonld": {}, "data": {"data": {
+            "attributes": {
+                "doi": "10.1/x", "titles": [{"title": "T"}],
+                "subjects": [{"subject": "wheat",
+                              "subjectScheme": "AGROVOC"}]}}}}
+    monkeypatch.setattr(main, "fetch_by_doi", fetch)
+    seen = provider(monkeypatch, (200, ANSWER))
+    assert client.post("/ai/suggest",
+                       json={"identifier": "10.1/x"}).status_code == 200
+    assert "wheat (AGROVOC)" in seen[0].content.decode()
+
+
+def test_simple_request_when_the_provider_refuses_the_options(monkeypatch):
+    seen = provider(monkeypatch, (400, "no"),
+                    (200, "```json\n" + json.dumps(ANSWER) + "\n```"))
+    assert client.post("/ai/suggest", json=UPLOAD).status_code == 200
+    assert "reasoning_effort" not in seen[1].content.decode()
+
+
+@pytest.mark.parametrize("reply", [
+    (401, ""), (429, ""), (500, ""), (200, "not json"),
+    (200, {"profile": "astrology"})])
+def test_errors_are_clear_and_hide_the_key(monkeypatch, reply):
+    provider(monkeypatch, reply)
+    response = client.post("/ai/suggest", json=UPLOAD)
+    assert response.status_code == 503
+    assert "secret-key" not in response.text
+
+
+def test_switched_off_without_a_key(monkeypatch):
+    monkeypatch.delenv("AI_API_KEY")
+    assert client.get("/ai/status").json()["enabled"] is False
+    assert client.post("/ai/suggest", json=UPLOAD).status_code == 503
+
+
+def test_nothing_is_sent_without_useful_metadata(monkeypatch):
+    seen = provider(monkeypatch)
+    response = client.post("/ai/suggest", json={"metadata": {}})
+    assert response.status_code == 400 and not seen
+
+
+def test_limits(monkeypatch):
+    monkeypatch.setenv("AI_HOURLY_LIMIT", "1")
+    provider(monkeypatch, (200, ANSWER))
+    assert client.post("/ai/suggest", json=UPLOAD).status_code == 200
+    assert client.post("/ai/suggest", json=UPLOAD).status_code == 429
+    monkeypatch.setenv("AI_HOURLY_LIMIT", "10")
+    monkeypatch.setenv("AI_DAILY_LIMIT", "1")
+    assert client.post("/ai/suggest", json=UPLOAD).status_code == 429
+
+
+def test_accepted_suggestions_give_a_working_profile():
+    a = copy.deepcopy(ANSWER)
+    a["settings"]["F2"]["metadata_fields"] += ["growing_season"]
+    a["settings"]["I2"]["vocabularies"] = ["AGROVOC", "Darwin Core"]
+    a["settings"]["R1_1"]["required_license"] = "none"
+    profile = copy.deepcopy(PROFILE)
+    for row in ai.build_rows(a, PROFILE):
+        profile.update(row["apply"])
+    assert profile["custom_metadata_fields"] == ["crop_type",
+                                                 "growing_season"]
+    assert profile["required_vocabulary"] == "AGROVOC"
+    assert [v["name"] for v in profile["custom_vocabularies"]] == [
+        "AGROVOC", "Darwin Core"]
+    assert profile["required_license"] is None
+    from app.models.metadata import CoreMetadata, NormalizedMetadata
+    from app.models.profile import Profile
+    from app.services.evaluator import check_i2
+    metadata = NormalizedMetadata(source="t", raw_identifier="x", core=(
+        CoreMetadata(title="Uses AGROVOC and Darwin Core")))
+    assert check_i2(metadata, Profile(**profile)).status == "pass"
+
+
+def test_unknown_names_are_not_ticked_for_the_user():
+    a = copy.deepcopy(ANSWER)
+    a["settings"]["I2"]["vocabularies"] = ["AGROVOC", "CropWords 3000"]
+    a["settings"]["I1"]["formats"] = ["csv", "json-ld", "xml"]
+    result = rows(a)
+    assert result["Vocabularies to check for"]["verify"] is True
+    assert result["Accepted file formats"]["verify"] is False
+
+
+def test_kept_settings_change_nothing():
+    assert all(r["apply"] == {} for r in rows(ANSWER).values())

@@ -4,33 +4,41 @@
     <meta charset="UTF-8">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='15' fill='%231a73e8'/%3E%3Ctext y='68' x='50' text-anchor='middle' font-size='42' font-weight='bold' font-family='Arial,sans-serif' fill='white'%3EPF%3C/text%3E%3C/svg%3E">
     <title>Compare - ProFAIR</title>
+    <script>
+        // Apply the chosen theme before the page is drawn. Dark is the default.
+        try {
+            if (localStorage.getItem('theme') === 'light') {
+                document.documentElement.dataset.theme = 'light';
+            }
+        } catch (e) { /* keep dark */ }
+    </script>
     <link rel="stylesheet" href="style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <style>
         .tab-btn {
             padding: 0.4rem 1rem;
             border-radius: 6px;
-            border: 1px solid #1a73e8;
+            border: 1px solid var(--accent);
             cursor: pointer;
             font-size: 0.85rem;
             font-weight: 500;
         }
-        .tab-btn.active { background: #1a73e8; color: white; }
-        .tab-btn.inactive { background: white; color: #1a73e8; }
+        .tab-btn.active { background: var(--accent-fill); color: white; }
+        .tab-btn.inactive { background: var(--surface); color: var(--accent-text); }
         .profile-check {
             display: flex;
             align-items: center;
             gap: 0.5rem;
             padding: 0.4rem 0.75rem;
-            border: 1px solid #e0e0e0;
+            border: 1px solid var(--border);
             border-radius: 6px;
             font-size: 0.875rem;
-            background: white;
+            background: var(--surface);
             cursor: pointer;
         }
         .profile-check.selected {
-            border-color: #1a73e8;
-            background: #e8f0fe;
+            border-color: var(--accent);
+            background: var(--accent-bg);
         }
         .compare-table {
             width: 100%;
@@ -39,28 +47,28 @@
         }
         .compare-table th {
             padding: 0.6rem 0.75rem;
-            background: #f0f7ff;
-            color: #1a73e8;
+            background: var(--accent-bg);
+            color: var(--accent-text);
             font-weight: 600;
-            border-bottom: 2px solid #e0e0e0;
+            border-bottom: 2px solid var(--border);
             text-align: left;
         }
         .compare-table td {
             padding: 0.5rem 0.75rem;
-            border-bottom: 1px solid #f0f0f0;
+            border-bottom: 1px solid var(--border);
             vertical-align: middle;
         }
         .compare-table tr:last-child td { border-bottom: none; }
-        .score-cell { font-weight: 700; font-size: 1rem; color: #1a73e8; }
-        .status-pass { color: #137333; font-weight: 600; }
-        .status-partial { color: #935000; font-weight: 600; }
-        .status-fail { color: #c5221f; font-weight: 600; }
-        .best-score { background: #e6f4ea; }
+        .score-cell { font-weight: 700; font-size: 1rem; color: var(--accent-text); }
+        .status-pass { color: var(--good-text); font-weight: 600; }
+        .status-partial { color: var(--warn-text); font-weight: 600; }
+        .status-fail { color: var(--bad-text); font-weight: 600; }
+        .best-score { background: var(--good-bg); }
         @media print {
             .navbar,
             #compare-form { display: none !important; }
             #compare-results { display: block !important; }
-            body { background: white !important; }
+            body { background: var(--surface) !important; }
         }
     </style>
 </head>
@@ -72,16 +80,18 @@
     <a href="assess.html">Assess</a>
     <a href="compare.html">Compare</a>
     <a href="history.html">History</a>
+    <a href="ask-ai.html">Ask AI</a>
     <a href="about.html">About</a>
-    <span style="font-size:0.8rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
+    <span style="font-size:0.8rem;opacity:0.95;margin-left:auto;padding-left:1rem;white-space:nowrap">
         Free hosting &mdash; may take a moment to wake up
     </span>
+    <button type="button" class="theme-btn" id="theme-btn" onclick="toggleTheme()">Light mode</button>
 </nav>
 
 <div class="container">
     <div class="card" id="compare-form">
         <h2>Profile Comparison</h2>
-        <p style="font-size:0.875rem;color:#666;margin-bottom:1rem">
+        <p style="font-size:0.875rem;color:var(--text-muted);margin-bottom:1rem">
             Run the same dataset against multiple profiles and compare
             scores side by side. Each run is saved to your local history.
         </p>
@@ -117,9 +127,9 @@
                 </label>
                 <input type="file" id="compare-file-input"
                     accept=".json,.jsonld,.xml,.rdf,.ttl"
-                    style="width:100%;padding:0.5rem;border:1px solid #ddd;
+                    style="width:100%;padding:0.5rem;border:1px solid var(--border);
                     border-radius:6px;font-size:0.875rem">
-                <div style="font-size:0.8rem;color:#666;margin-top:0.35rem">
+                <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.35rem">
                     Accepted: DataCite JSON (.json), JSON-LD (.jsonld),
                     XML (.xml), RDF (.rdf), Turtle (.ttl)
                 </div>
@@ -146,7 +156,7 @@
         <div class="card">
             <h2>Comparison Results</h2>
             <p id="compare-doi-label"
-                style="font-size:0.875rem;color:#666;margin-bottom:1rem"></p>
+                style="font-size:0.875rem;color:var(--text-muted);margin-bottom:1rem"></p>
 
             <div style="margin-bottom:1.5rem">
                 <canvas id="compare-chart" height="100"></canvas>
@@ -169,7 +179,7 @@
                     onclick="exportCompareJSON()">&#8595; Download JSON</button>
             </div>
 
-            <p style="font-size:0.8rem;color:#666;margin-top:1rem">
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-top:1rem">
                 All comparison runs have been saved to your
                 <a href="history.html">History</a> page.
             </p>
@@ -474,7 +484,7 @@ async function loadProfiles() {
         checklist.innerHTML = profiles.map(function(p) {
             return '<div class="profile-check" id="check-' + p.id + '" onclick="toggleProfile(' + p.id + ')">' +
                 '<div><div style="font-weight:500">' + p.name + '</div>' +
-                '<div style="font-size:0.8rem;color:#666">' + profileHint(p) + '</div></div>' +
+                '<div style="font-size:0.8rem;color:var(--text-muted)">' + profileHint(p) + '</div></div>' +
                 '</div>';
         }).join('');
     } catch(e) {
@@ -617,18 +627,18 @@ function renderComparison(doi) {
         data: {
             labels: profileNames,
             datasets: [
-                { label: 'Overall', data: overallScores, backgroundColor: '#1a73e8', borderRadius: 4 },
-                { label: 'Findable', data: fScores, backgroundColor: '#eb6834', borderRadius: 4 },
-                { label: 'Accessible', data: aScores, backgroundColor: '#0f9a8f', borderRadius: 4 },
-                { label: 'Interoperable', data: iScores, backgroundColor: '#8e5bd0', borderRadius: 4 },
-                { label: 'Reusable', data: rScores, backgroundColor: '#e87ba4', borderRadius: 4 }
+                { label: 'Overall', data: overallScores, colorVar: '--series-1', backgroundColor: cssVar('--series-1'), borderRadius: 4 },
+                { label: 'Findable', data: fScores, colorVar: '--series-2', backgroundColor: cssVar('--series-2'), borderRadius: 4 },
+                { label: 'Accessible', data: aScores, colorVar: '--series-3', backgroundColor: cssVar('--series-3'), borderRadius: 4 },
+                { label: 'Interoperable', data: iScores, colorVar: '--series-4', backgroundColor: cssVar('--series-4'), borderRadius: 4 },
+                { label: 'Reusable', data: rScores, colorVar: '--series-5', backgroundColor: cssVar('--series-5'), borderRadius: 4 }
             ]
         },
         options: {
             responsive: true,
             plugins: {
                 legend: { position: 'top', labels: { font: { size: 13 }, boxWidth: 12 } },
-                title: { display: true, text: 'Score Comparison Across Profiles', font: { size: 14 }, color: '#444' }
+                title: { display: true, text: 'Score Comparison Across Profiles', font: { size: 14 }, color: 'var(--text-soft)' }
             },
             scales: {
                 y: { min: 0, max: 100, ticks: { font: { size: 12 }, callback: function(v) { return v + '%'; } } },
@@ -636,6 +646,8 @@ function renderComparison(doi) {
             }
         }
     });
+
+    applyChartTheme();
 
     var maxOverall = Math.max.apply(null, overallScores);
     var isTie = overallScores.filter(function(s) { return s === maxOverall; }).length > 1;
@@ -674,7 +686,7 @@ function renderComparison(doi) {
         var firstMetric = comparisonResults[0].report.results.find(function(m) { return m.metric_id === metricId; });
         var desc = firstMetric ? firstMetric.description : metricId;
         return '<tr><td><strong>' + metricId + '</strong><br>' +
-            '<span style="font-size:0.8rem;color:#666">' + desc + '</span></td>' +
+            '<span style="font-size:0.8rem;color:var(--text-muted)">' + desc + '</span></td>' +
             cells + '</tr>';
     }).join('');
 

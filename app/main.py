@@ -1,5 +1,5 @@
 import json
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from app.services.vocabulary_service import assess_vocab_fairness
 from contextlib import asynccontextmanager
@@ -7,6 +7,10 @@ from app.db import create_db
 from app.services.retriever import fetch_by_doi
 from app.services.normalizer import normalize_datacite, normalize_generic
 from app.services.evaluator import run_assessment
+from app.services.ai_advisor import (
+    AILimitReached, AIUnavailable, ai_config, subjects_from_datacite,
+    suggest_profile
+)
 from app.services.profile_service import (
     get_all_profiles, get_profile_by_name,
     create_profile, update_profile,
@@ -352,6 +356,47 @@ async def assess_from_metadata(data: dict, profile: str = "generic"):
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ─── Ask AI ───────────────────────────────────────────────────
+# Advice only: the AI suggests a profile, it never assesses a dataset.
+
+@app.get("/ai/status")
+def ai_status():
+    config = ai_config()
+    return {"enabled": bool(config["key"]), "model": config["model"]}
+
+
+@app.post("/ai/suggest")
+async def ai_suggest(data: dict, request: Request):
+    """Body: {"identifier": "10.xxxx/..."} or {"metadata": {...}}"""
+    try:
+        identifier = str(data.get("identifier") or "").strip()
+        uploaded = data.get("metadata")
+        if identifier:
+            raw = await fetch_by_doi(identifier)
+            metadata = normalize_by_source(raw, identifier)
+            keywords = subjects_from_datacite(raw)
+        elif isinstance(uploaded, dict):
+            from app.services.normalizer import normalize_from_dict
+            metadata = normalize_from_dict(uploaded)
+            keywords = uploaded.get("keywords")
+            keywords = keywords if isinstance(keywords, list) else []
+        else:
+            raise ValueError("Enter a DOI or upload a metadata file.")
+        forwarded = request.headers.get("x-forwarded-for", "")
+        user = (forwarded.split(",")[0].strip()
+                or (request.client.host if request.client else "unknown"))
+        return await suggest_profile(metadata, keywords, user)
+    except AILimitReached as e:
+        raise HTTPException(status_code=429, detail=str(e))
+    except AIUnavailable as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception:
+        raise HTTPException(status_code=500,
+                            detail="Something went wrong. Please try again.")
 
 
 @app.get("/profiles")

@@ -4,18 +4,26 @@
     <meta charset="UTF-8">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='15' fill='%231a73e8'/%3E%3Ctext y='68' x='50' text-anchor='middle' font-size='42' font-weight='bold' font-family='Arial,sans-serif' fill='white'%3EPF%3C/text%3E%3C/svg%3E">
     <title>ProFAIR</title>
+    <script>
+        // Apply the chosen theme before the page is drawn. Dark is the default.
+        try {
+            if (localStorage.getItem('theme') === 'light') {
+                document.documentElement.dataset.theme = 'light';
+            }
+        } catch (e) { /* keep dark */ }
+    </script>
     <link rel="stylesheet" href="style.css">
     <style>
         .profile-card.create-new {
-            border: 2px dashed #1a73e8;
-            color: #1a73e8;
+            border: 2px dashed var(--accent);
+            color: var(--accent-text);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             min-height: 80px;
         }
-        .profile-card.create-new:hover { background: #e8f0fe; }
+        .profile-card.create-new:hover { background: var(--accent-bg); }
         .profile-card.create-new .plus {
             font-size: 1.5rem;
             margin-bottom: 0.25rem;
@@ -25,14 +33,14 @@
             position: fixed;
             top: 0; left: 0;
             width: 100%; height: 100%;
-            background: rgba(0,0,0,0.4);
+            background: var(--overlay);
             z-index: 100;
             justify-content: center;
             align-items: center;
         }
         .modal-backdrop.show { display: flex; }
         .modal-box {
-            background: white;
+            background: var(--surface);
             border-radius: 8px;
             padding: 1.5rem;
             width: 480px;
@@ -45,7 +53,7 @@
             display: block;
             font-size: 0.875rem;
             margin-bottom: 0.25rem;
-            color: #444;
+            color: var(--text-soft);
         }
         .tag-input-row { display: flex; gap: 0.5rem; }
         .tag-input-row input { flex: 1; margin-bottom: 0; }
@@ -54,27 +62,27 @@
             gap: 0.35rem; margin-top: 0.35rem;
         }
         .tag {
-            background: #e8f0fe; color: #1a73e8;
+            background: var(--accent-bg); color: var(--accent-text);
             font-size: 0.8rem; padding: 2px 8px;
             border-radius: 12px; display: flex;
             align-items: center; gap: 4px;
         }
         .tag button {
             background: none; border: none;
-            color: #1a73e8; cursor: pointer;
+            color: var(--accent-text); cursor: pointer;
             font-size: 0.8rem; padding: 0;
         }
         .btn-green {
-            border: 1px solid #0f9d58;
-            color: #137333;
-            background: white;
+            border: 1px solid var(--good-mark);
+            color: var(--good-text);
+            background: var(--surface);
             padding: 0.6rem 1.5rem;
             border-radius: 6px;
             cursor: pointer;
             font-size: 0.9rem;
             font-weight: 500;
         }
-        .btn-green:hover { background: #e6f4ea; }
+        .btn-green:hover { background: var(--good-bg); }
     </style>
 </head>
 <body>
@@ -85,19 +93,22 @@
     <a href="assess.html">Assess</a>
     <a href="compare.html">Compare</a>
     <a href="history.html">History</a>
+    <a href="ask-ai.html">Ask AI</a>
     <a href="about.html">About</a>
-    <span style="font-size:0.8rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
+    <span style="font-size:0.8rem;opacity:0.95;margin-left:auto;padding-left:1rem;white-space:nowrap">
         Free hosting &mdash; may take a moment to wake up
     </span>
+    <button type="button" class="theme-btn" id="theme-btn" onclick="toggleTheme()">Light mode</button>
 </nav>
 
 <div class="container">
     <div class="card">
         <h2>Select a Profile</h2>
-        <p style="font-size:0.875rem;color:#666;margin-bottom:1rem">
+        <p style="font-size:0.875rem;color:var(--text-muted);margin-bottom:1rem">
             Choose an existing domain profile or create your own based on
             your community's FAIR requirements.
         </p>
+        <div id="created-message"></div>
         <div class="profile-grid" id="profile-grid">
             <div class="loading">Loading profiles...</div>
         </div>
@@ -126,7 +137,7 @@
                 onclick="document.getElementById('turtle-import').click()">
                 &#8593; Import Profile from Turtle (FIP)
             </button>
-            <div style="font-size:0.8rem;color:#666;margin-top:0.4rem;
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.4rem;
                 max-width:480px;line-height:1.5">
                 &#9432; Import is compatible with ProFAIR-exported Turtle
                 files only. Full import from the GO FAIR nanopublication
@@ -169,7 +180,7 @@
 
         <div class="form-row">
             <label>Required Metadata Fields
-                <span style="font-size:0.8rem;color:#666;font-weight:400">
+                <span style="font-size:0.8rem;color:var(--text-muted);font-weight:400">
                 (standard fields, e.g. title, creator, license)</span>
             </label>
             <div class="tag-input-row">
@@ -185,7 +196,7 @@
 
         <div class="form-row">
             <label>Custom Domain-Specific Metadata Fields
-                <span style="font-size:0.8rem;color:#666;font-weight:400">
+                <span style="font-size:0.8rem;color:var(--text-muted);font-weight:400">
                 (domain fields, e.g. crop_type, organism)</span>
             </label>
             <div class="tag-input-row">
@@ -214,7 +225,7 @@
 
         <div class="form-row">
             <label>Required Vocabulary
-                <span style="font-size:0.8rem;color:#666;font-weight:400">(optional)</span>
+                <span style="font-size:0.8rem;color:var(--text-muted);font-weight:400">(optional)</span>
             </label>
             <input type="text" id="new-vocab"
                 placeholder="e.g. AGROVOC, MeSH, ENVO">
@@ -232,7 +243,7 @@
 
         <div class="form-row">
             <label>Accepted Licences
-                <span style="font-size:0.8rem;color:#666;font-weight:400">
+                <span style="font-size:0.8rem;color:var(--text-muted);font-weight:400">
                 (e.g. cc-by, cc0, mit)</span>
             </label>
             <div class="tag-input-row">
@@ -248,7 +259,7 @@
 
         <div class="form-row">
             <label>Required Licence
-                <span style="font-size:0.8rem;color:#666;font-weight:400">
+                <span style="font-size:0.8rem;color:var(--text-muted);font-weight:400">
                 (optional — enforce a specific licence)</span>
             </label>
             <input type="text" id="new-required-license"
@@ -257,7 +268,7 @@
 
         <div class="form-row">
             <label>Community Standard
-                <span style="font-size:0.8rem;color:#666;font-weight:400">(optional)</span>
+                <span style="font-size:0.8rem;color:var(--text-muted);font-weight:400">(optional)</span>
             </label>
             <input type="text" id="new-community-standard"
                 placeholder="e.g. OBO Foundry, CF Conventions, DDI">
@@ -265,7 +276,7 @@
 
         <div class="form-row">
             <label>Required Community Standards
-                <span style="font-size:0.8rem;color:#666;font-weight:400">
+                <span style="font-size:0.8rem;color:var(--text-muted);font-weight:400">
                 (R1.3 — list of standards that must be declared)</span>
             </label>
             <div class="tag-input-row">
@@ -282,9 +293,9 @@
         <!-- Tool behaviour flags -->
         <details style="margin-top:0.75rem">
             <summary style="font-size:0.875rem;font-weight:600;cursor:pointer;
-                color:#444;padding:0.4rem 0;user-select:none">
+                color:var(--text-soft);padding:0.4rem 0;user-select:none">
                 ▸ Tool Behaviour Flags
-                <span style="font-size:0.8rem;font-weight:400;color:#666">
+                <span style="font-size:0.8rem;font-weight:400;color:var(--text-muted)">
                 (advanced — controls how evaluation is performed)</span>
             </summary>
             <div style="padding:0.6rem 0 0;display:flex;flex-direction:column;gap:0.5rem">
@@ -292,7 +303,7 @@
                 <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.85rem">
                     <input type="checkbox" id="new-check-access-level" style="margin-top:2px">
                     <span><strong>Require explicit access level</strong>
-                        <span style="color:#666;display:block;font-size:0.8rem">
+                        <span style="color:var(--text-muted);display:block;font-size:0.8rem">
                         A1: metadata must declare an access_level field (F-UJI FsF-A1-01M)</span>
                     </span>
                 </label>
@@ -300,7 +311,7 @@
                 <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.85rem">
                     <input type="checkbox" id="new-a1-license-fallback" style="margin-top:2px">
                     <span><strong>Accept open licence as access evidence</strong>
-                        <span style="color:#666;display:block;font-size:0.8rem">
+                        <span style="color:var(--text-muted);display:block;font-size:0.8rem">
                         A1: CC-BY / CC0 strings in access fields count as valid access info (FAIR-Checker behaviour)</span>
                     </span>
                 </label>
@@ -308,7 +319,7 @@
                 <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.85rem">
                     <input type="checkbox" id="new-require-dcat" style="margin-top:2px">
                     <span><strong>Require DCAT properties</strong>
-                        <span style="color:#666;display:block;font-size:0.8rem">
+                        <span style="color:var(--text-muted);display:block;font-size:0.8rem">
                         F2: metadata must include dcat:distribution or dcat:accessURL to pass (FAIR-Checker behaviour)</span>
                     </span>
                 </label>
@@ -316,14 +327,14 @@
                 <label style="display:flex;align-items:flex-start;gap:0.5rem;font-size:0.85rem">
                     <input type="checkbox" id="new-i2-namespace-check" style="margin-top:2px">
                     <span><strong>Vocabulary detection by namespace URI</strong>
-                        <span style="color:#666;display:block;font-size:0.8rem">
+                        <span style="color:var(--text-muted);display:block;font-size:0.8rem">
                         I2: detect vocabularies by scanning namespace URIs instead of keywords (F-UJI FsF-I2-01M)</span>
                     </span>
                 </label>
 
                 <div class="form-row" style="margin-bottom:0">
                     <label style="font-size:0.85rem"><strong>Excluded vocabularies</strong>
-                        <span style="color:#666;font-size:0.8rem;font-weight:400">
+                        <span style="color:var(--text-muted);font-size:0.8rem;font-weight:400">
                         — namespaces to ignore in the URI scan (e.g. schema.org, rdf, dublin core)</span>
                     </label>
                     <div class="tag-input-row">
@@ -383,6 +394,7 @@ async function loadProfiles() {
         const raw = await apiFetch('/profiles');
         profiles = sortProfiles(raw);
         renderGrid();
+        showCreatedProfile();
     } catch(e) {
         document.getElementById('profile-grid').innerHTML =
             '<div class="error">Could not load profiles. Is the API running?</div>';
@@ -394,8 +406,8 @@ function renderGrid() {
     const cards = profiles.map(p => `
         <div class="profile-card" onclick="selectProfile(${p.id})"
             id="profile-card-${p.id}">
-            <h3>${p.name}</h3>
-            <p>${profileHint(p)}</p>
+            <h3>${esc(p.name)}</h3>
+            <p>${esc(profileHint(p))}</p>
         </div>
     `).join('');
     const createCard = `
@@ -405,6 +417,18 @@ function renderGrid() {
         </div>
     `;
     grid.innerHTML = cards + createCard;
+}
+
+// After "Create this profile" on the Ask AI page
+function showCreatedProfile() {
+    const id = sessionStorage.getItem('createdProfile');
+    if (!id) return;
+    sessionStorage.removeItem('createdProfile');
+    const created = profiles.find(p => String(p.id) === id);
+    if (!created) return;
+    showSuccess('created-message', '<strong>' + esc(created.name) + '</strong> was created and is selected below. ' +
+        'Click Continue to use it, Edit Profile to check its settings, or Export to keep your own copy.');
+    selectProfile(created.id);
 }
 
 function selectProfile(id) {
@@ -419,13 +443,13 @@ function selectProfile(id) {
     list.innerHTML = `
         <li>Identifiers: ${selectedProfile.accepted_identifiers.join(', ')}</li>
         <li>Formats: ${selectedProfile.accepted_formats.join(', ')}</li>
-        <li>Required fields: ${selectedProfile.required_metadata_fields.join(', ')}</li>
+        <li>Required fields: ${esc([...new Set(selectedProfile.required_metadata_fields.concat(selectedProfile.custom_metadata_fields || []))].join(', '))}</li>
         ${selectedProfile.required_vocabulary
-            ? `<li>Vocabulary: ${selectedProfile.required_vocabulary}</li>` : ''}
+            ? `<li>Vocabulary: ${esc(selectedProfile.required_vocabulary)}</li>` : ''}
         ${selectedProfile.required_license
             ? `<li>License: ${selectedProfile.required_license}</li>` : ''}
         ${selectedProfile.community_standard
-            ? `<li>Community standard: ${selectedProfile.community_standard}</li>` : ''}
+            ? `<li>Community standard: ${esc(selectedProfile.community_standard)}</li>` : ''}
     `;
 
     document.getElementById('action-buttons').style.display = 'flex';

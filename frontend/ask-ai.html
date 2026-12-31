@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='15' fill='%231a73e8'/%3E%3Ctext y='68' x='50' text-anchor='middle' font-size='42' font-weight='bold' font-family='Arial,sans-serif' fill='white'%3EPF%3C/text%3E%3C/svg%3E">
+    <title>Ask AI - ProFAIR</title>
+    <script>
+        // Apply the chosen theme before the page is drawn. Dark is the default.
+        try {
+            if (localStorage.getItem('theme') === 'light') {
+                document.documentElement.dataset.theme = 'light';
+            }
+        } catch (e) { /* keep dark */ }
+    </script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 1rem;
+        }
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 0.6rem 1.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: color 0.15s, border-color 0.15s;
+        }
+        .tab-btn.active {
+            color: var(--accent-text);
+            border-bottom-color: var(--accent);
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .input-row {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+        .input-row input[type="text"] {
+            flex: 1;
+            min-width: 0;
+            margin-bottom: 0;
+        }
+        .input-row select {
+            width: 220px;
+            margin-bottom: 0;
+        }
+        .file-upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            background: var(--surface-2);
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .file-upload-area:hover {
+            border-color: var(--accent);
+            background: var(--accent-bg);
+        }
+        .file-upload-area.has-file {
+            border-color: var(--good-mark);
+            background: var(--good-bg);
+        }
+        .file-upload-area input[type="file"] {
+            display: none;
+        }
+        .file-hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.35rem;
+        }
+        .ai-note {
+            background: var(--warn-bg);
+            border-left: 4px solid var(--warn-mark);
+            border-radius: 0 6px 6px 0;
+            padding: 0.75rem 1rem;
+            font-size: 0.875rem;
+            line-height: 1.5;
+            color: var(--warn-text);
+            margin-bottom: 1.25rem;
+        }
+        .ai-consent {
+            display: flex;
+            gap: 0.6rem;
+            align-items: flex-start;
+            font-size: 0.875rem;
+            line-height: 1.45;
+            color: var(--text-soft);
+            margin-bottom: 1rem;
+            cursor: pointer;
+        }
+        .ai-consent input { margin-top: 0.2rem; }
+        .ai-intro { font-size: 0.875rem; color: var(--text-soft); line-height: 1.5; margin-bottom: 1rem; }
+        .ai-profile {
+            border: 2px solid var(--accent);
+            background: var(--accent-bg);
+            border-radius: 8px;
+            padding: 1.1rem 1.25rem;
+            margin-bottom: 1rem;
+        }
+        .ai-profile .small { font-size: 0.8rem; color: var(--text-soft); }
+        .ai-profile .name { font-size: 1.3rem; font-weight: 700; color: var(--accent-strong); margin: 0.1rem 0 0.4rem; }
+        .ai-profile p { font-size: 0.9rem; line-height: 1.5; color: var(--text); }
+        .ai-other { font-size: 0.875rem; color: var(--text-soft); line-height: 1.5; margin-bottom: 1.25rem; }
+        .ai-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.75rem; }
+        .ai-row {
+            border-left: 4px solid var(--border);
+            background: var(--surface-2);
+            border-radius: 0 6px 6px 0;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.75rem;
+        }
+        .ai-row.changed { border-left-color: var(--accent); }
+        .ai-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem; }
+        .ai-row-head .metric-id { min-width: 60px; }
+        .ai-row-head .metric-desc { font-weight: 600; }
+        .badge.change { background: var(--accent-bg); color: var(--accent-strong); }
+        .badge.keep { background: var(--surface-3); color: var(--text-soft); }
+        .ai-value { font-size: 0.875rem; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+        .ai-value .label { display: inline-block; min-width: 95px; color: var(--text-muted); }
+        .ai-add { background: var(--good-bg); color: var(--good-text); border-radius: 4px; padding: 0 0.3rem; font-weight: 600; }
+        .ai-remove { color: var(--bad-text); text-decoration: line-through; }
+        .ai-pick { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; font-size: 0.875rem; color: var(--text-soft); cursor: pointer; }
+        .ai-row-head .metric-desc { flex: 1; }
+        .ai-create { border-top: 1px solid var(--border); margin-top: 1.5rem; padding-top: 1.25rem; }
+        .ai-create label.name-label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.4rem; color: var(--text-soft); }
+        .ai-create .input-row { max-width: 640px; }
+        .ai-reason { font-size: 0.875rem; line-height: 1.45; color: var(--text-soft); margin-top: 0.3rem; }
+        .ai-check { font-size: 0.8rem; line-height: 1.45; color: var(--warn-text); margin-top: 0.3rem; }
+        @media print {
+            .navbar, #ask-form, .ai-actions { display: none !important; }
+            body { background: var(--surface) !important; }
+            .ai-create, .ai-pick { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>ProFAIR</h1>
+    <a href="index.html">Profiles</a>
+    <a href="assess.html">Assess</a>
+    <a href="compare.html">Compare</a>
+    <a href="history.html">History</a>
+    <a href="ask-ai.html">Ask AI</a>
+    <a href="about.html">About</a>
+    <span style="font-size:0.8rem;opacity:0.95;margin-left:auto;padding-left:1rem;white-space:nowrap">
+        Free hosting &mdash; may take a moment to wake up
+    </span>
+    <button type="button" class="theme-btn" id="theme-btn" onclick="toggleTheme()">Light mode</button>
+</nav>
+
+<div class="container">
+    <div class="card" id="ask-form">
+        <h2>Ask AI: which profile fits my dataset?</h2>
+        <p class="ai-intro">
+            Not sure where to start? The AI reads the metadata of your dataset, suggests
+            the profile that fits best, and shows which settings you could change for your community.
+        </p>
+
+        <div class="tabs">
+            <button type="button" class="tab-btn active" id="btn-doi" onclick="showTab('doi')">DOI / URL</button>
+            <button type="button" class="tab-btn" id="btn-file" onclick="showTab('file')">Upload Metadata File</button>
+        </div>
+
+        <div id="tab-doi" class="tab-content active">
+            <div class="input-row">
+                <input type="text" id="doi-input" autocomplete="off" aria-label="DOI or URL"
+                    placeholder="Enter DOI, e.g. 10.5281/zenodo.18761663 or full URL">
+                <button type="button" class="btn btn-primary ask-btn" onclick="askWithDoi()">Ask AI</button>
+            </div>
+            <p class="file-hint" style="margin-top:0.5rem">
+                The title, description, keywords, formats and licence are sent to an
+                external AI service. Names of creators are not sent as a separate field.
+            </p>
+        </div>
+
+        <div id="tab-file" class="tab-content">
+            <div class="file-upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+                <input type="file" id="file-input" accept=".json,.jsonld,.xml,.rdf,.ttl" onchange="fileChosen(this)">
+                <div id="upload-label">
+                    <div style="font-size:0.9rem;color:var(--text-soft)">Click to upload a metadata file</div>
+                    <div class="file-hint">Supported: DataCite JSON, schema.org JSON-LD, DataCite XML, RDF/XML, RDF Turtle (.ttl)</div>
+                </div>
+            </div>
+            <label class="ai-consent">
+                <input type="checkbox" id="consent">
+                <span>I understand that the title, description, keywords, formats and licence in this
+                file are sent to an external AI service. The file contains nothing confidential.</span>
+            </label>
+            <button type="button" class="btn btn-primary ask-btn" onclick="askWithFile()">Ask AI</button>
+        </div>
+
+        <div id="message-area" style="margin-top:0.75rem" aria-live="polite"></div>
+    </div>
+
+    <div class="card" id="ai-results" style="display:none"></div>
+</div>
+
+<script src="app.js"></script>
+<script src="metadata-parsers.js"></script>
+<script>
+let advice = null;
+let askedDoi = '';
+
+function showTab(tab) {
+    ['doi', 'file'].forEach(t => {
+        document.getElementById('btn-' + t).classList.toggle('active', t === tab);
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+    });
+    document.getElementById('message-area').innerHTML = '';
+}
+
+function fileChosen(input) {
+    if (!input.files.length) return;
+    const file = input.files[0];
+    document.getElementById('upload-label').innerHTML =
+        '<div style="font-size:1rem;color:var(--good-text);margin-bottom:0.25rem">&#10003; ' + esc(file.name) + '</div>' +
+        '<div class="file-hint">' + (file.size / 1024).toFixed(1) + ' KB, click to change</div>';
+    document.getElementById('upload-area').classList.add('has-file');
+}
+
+function askWithDoi() {
+    const doi = document.getElementById('doi-input').value.trim();
+    if (!doi) { showError('message-area', 'Please enter a DOI or URL'); return; }
+    ask({ identifier: doi }, doi);
+}
+
+async function askWithFile() {
+    const input = document.getElementById('file-input');
+    if (!input.files.length) { showError('message-area', 'Please select a metadata file first'); return; }
+    if (!document.getElementById('consent').checked) {
+        showError('message-area', 'Please confirm that this metadata may be sent to an external AI service');
+        return;
+    }
+    const file = input.files[0];
+    let metadata;
+    try {
+        const text = await readFileAsText(file);
+        metadata = parseMetadataFile(file.name, text);
+        metadata.keywords = extractKeywords(file.name, text);
+        delete metadata.creator;
+    } catch (e) {
+        showError('message-area', 'This file could not be read: ' + esc(e.message));
+        return;
+    }
+    ask({ metadata: metadata }, '');
+}
+
+async function ask(body, doi) {
+    const buttons = document.querySelectorAll('.ask-btn');
+    buttons.forEach(b => { b.disabled = true; b.style.opacity = '0.6'; });
+    document.getElementById('ai-results').style.display = 'none';
+    document.getElementById('message-area').innerHTML =
+        '<div class="loading">The AI is reading the metadata. This can take up to a minute&hellip;</div>';
+    try {
+        advice = await apiFetch('/ai/suggest', { method: 'POST', body: JSON.stringify(body) });
+        askedDoi = doi;
+        document.getElementById('message-area').innerHTML = '';
+        renderAdvice();
+    } catch (e) {
+        showError('message-area', esc(e.message));
+    } finally {
+        buttons.forEach(b => { b.disabled = false; b.style.opacity = ''; });
+    }
+}
+
+// Shows a list with added values marked and removed values crossed out
+function difference(current, suggested) {
+    const split = text => text === 'none' ? [] : text.split(', ');
+    const before = split(current), after = split(suggested);
+    const has = (list, value) => list.some(v => v.toLowerCase() === value.toLowerCase());
+    const kept = after.map(v => has(before, v) ? esc(v) : '<span class="ai-add">+ ' + esc(v) + '</span>');
+    const removed = before.filter(v => !has(after, v))
+        .map(v => '<span class="ai-remove">' + esc(v) + '</span>');
+    return kept.concat(removed).join(', ') || 'none';
+}
+
+function renderAdvice() {
+    const changes = advice.settings.filter(s => s.changed);
+    const same = advice.settings.filter(s => !s.changed);
+
+    const row = s =>
+        '<div class="ai-row' + (s.changed ? ' changed' : '') + '">' +
+            '<div class="ai-row-head">' +
+                '<span class="metric-id">' + esc(s.metric) + '</span>' +
+                '<span class="metric-desc">' + esc(s.title) + '</span>' +
+                (s.changed
+                    ? '<label class="ai-pick"><input type="checkbox" class="pick" data-row="' + advice.settings.indexOf(s) + '"' +
+                      (s.verify ? '' : ' checked') + '> Include in new profile</label>'
+                    : '<span class="badge keep">Keep</span>') +
+            '</div>' +
+            (s.changed
+                ? '<div class="ai-value"><span class="label">Now:</span> ' + esc(s.current) + '</div>' +
+                  '<div class="ai-value"><span class="label">Suggested:</span> ' + difference(s.current, s.suggested) + '</div>'
+                : '<div class="ai-value">' + esc(s.current) + '</div>') +
+            (s.reason ? '<div class="ai-reason">' + esc(s.reason) + '</div>' : '') +
+            (s.note ? '<div class="ai-check">&#9888; ' + esc(s.note) + '</div>' : '') +
+        '</div>';
+
+    document.getElementById('ai-results').innerHTML =
+        '<h2>AI suggestion</h2>' +
+        '<p class="ai-intro">Dataset: ' + esc(advice.dataset_title) + '</p>' +
+        '<div class="ai-note"><strong>AI-generated advice.</strong> It can be wrong or incomplete, and it may ' +
+            'differ if you ask again. Check it against the standards of your own research community before you ' +
+            'use it. The AI does not assess your dataset and has no influence on any FAIR score.</div>' +
+        '<div class="ai-profile">' +
+            '<div class="small">Recommended profile</div>' +
+            '<div class="name">' + esc(advice.profile.name) + '</div>' +
+            (advice.community ? '<p><strong>Likely community:</strong> ' + esc(advice.community) + '</p>' : '') +
+            '<p>' + esc(advice.profile_reason) + '</p>' +
+        '</div>' +
+        (advice.other_profile
+            ? '<p class="ai-other"><strong>Also possible:</strong> ' + esc(advice.other_profile.name) + '. ' +
+              esc(advice.other_profile.reason) + '</p>' : '') +
+        '<div class="ai-actions">' +
+            '<button type="button" class="btn btn-secondary" onclick="useProfile()">Assess with the original profile</button>' +
+
+            '<button type="button" class="btn btn-secondary" onclick="window.print()">Print / Save PDF</button>' +
+        '</div>' +
+        '<h2>Settings to consider changing (' + changes.length + ')</h2>' +
+        (changes.map(row).join('') ||
+            '<p class="ai-intro">The AI suggests no changes. The profile can be used as it is.</p>') +
+        '<div class="ai-create">' +
+            '<h2>Create a profile from this suggestion</h2>' +
+            '<p class="ai-intro">This makes a copy of the ' + esc(advice.profile.name) +
+                ' with the changes you ticked above. The original stays as it is.</p>' +
+            '<label class="name-label" for="new-name">Name of the new profile</label>' +
+            '<div class="input-row">' +
+                '<input type="text" id="new-name" maxlength="60" autocomplete="off">' +
+                '<button type="button" class="btn btn-primary" id="create-btn" onclick="createFromAdvice()">Create profile</button>' +
+            '</div>' +
+            '<p class="file-hint">Everyone who uses this website can see and edit the new profile.</p>' +
+            '<div id="create-message" style="margin-top:0.75rem" aria-live="polite"></div>' +
+        '</div>' +
+        (same.length ? '<h2 style="margin-top:1.5rem">Settings to keep (' + same.length + ')</h2>' +
+            same.map(row).join('') : '') +
+        '<p class="file-hint" style="margin-top:1rem">F3, A1, A1.1, A1.2 and A2 are fixed metrics and need no ' +
+            'settings. The AI gives no advice on F4 or on the behaviour flags. AI model: ' + esc(advice.model) + '.</p>';
+
+    suggestName();
+    const results = document.getElementById('ai-results');
+    results.style.display = 'block';
+    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function useProfile() {
+    localStorage.setItem('selectedProfile', JSON.stringify(advice.profile));
+    if (askedDoi) localStorage.setItem('prefillDoi', askedDoi);
+    window.location.href = 'assess.html';
+}
+
+// Suggests the first free name: AI Profile 1, AI Profile 2, ...
+async function suggestName() {
+    let names = [];
+    try {
+        names = (await apiFetch('/profiles')).map(p => p.name.toLowerCase());
+    } catch (e) { /* the name is checked again before saving */ }
+    let n = 1;
+    while (names.includes('ai profile ' + n)) n++;
+    const input = document.getElementById('new-name');
+    if (input && !input.value) input.value = 'AI Profile ' + n;
+}
+
+async function createFromAdvice() {
+    const name = document.getElementById('new-name').value.trim();
+    const button = document.getElementById('create-btn');
+    if (!name) { showError('create-message', 'Please enter a name'); return; }
+    if (/[<>"'`\\/?#%]/.test(name)) {
+        showError('create-message', 'Please use only letters, numbers, spaces and simple punctuation in the name');
+        return;
+    }
+    button.disabled = true;
+    try {
+        const existing = await apiFetch('/profiles');
+        if (existing.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+            showError('create-message', 'There is already a profile with this name. Please choose another one.');
+            button.disabled = false;
+            return;
+        }
+        // Copy the recommended profile and apply only the ticked changes
+        const profile = { ...advice.profile };
+        delete profile.id;
+        document.querySelectorAll('.pick:checked').forEach(box => {
+            Object.assign(profile, advice.settings[Number(box.dataset.row)].apply);
+        });
+        profile.name = name;
+        const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'ai_profile';
+        let domain = base, n = 2;
+        while (existing.some(p => p.domain === domain)) domain = base + '_' + n++;
+        profile.domain = domain;
+
+        const created = await apiFetch('/profiles', { method: 'POST', body: JSON.stringify(profile) });
+        sessionStorage.setItem('createdProfile', String(created.id));
+        window.location.href = 'index.html';
+    } catch (e) {
+        showError('create-message', 'The profile could not be created: ' + esc(e.message));
+        button.disabled = false;
+    }
+}
+
+document.getElementById('doi-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') askWithDoi();
+});
+
+// Tell visitors at once when the feature is not switched on
+apiFetch('/ai/status').then(status => {
+    if (!status.enabled) {
+        showError('message-area', 'Ask AI is not switched on for this website yet.');
+    }
+}).catch(() => { /* the server may still be waking up */ });
+</script>
+<script id="active_nav_script">
+(function() {
+    var page = window.location.pathname.split('/').pop() || 'index.html';
+    var links = document.querySelectorAll('.navbar a');
+    links.forEach(function(a) {
+        var href = a.getAttribute('href');
+        if (href === page || (page === '' && href === 'index.html')) {
+            a.style.fontWeight = '600';
+            a.style.borderBottom = '2px solid white';
+            a.style.paddingBottom = '2px';
+        } else {
+            a.style.fontWeight = '';
+            a.style.borderBottom = '';
+            a.style.paddingBottom = '';
+        }
+    });
+})();
+</script>
+</body>
+</html>

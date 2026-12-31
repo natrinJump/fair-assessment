@@ -4,28 +4,36 @@
     <meta charset="UTF-8">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='15' fill='%231a73e8'/%3E%3Ctext y='68' x='50' text-anchor='middle' font-size='42' font-weight='bold' font-family='Arial,sans-serif' fill='white'%3EPF%3C/text%3E%3C/svg%3E">
     <title>About - ProFAIR</title>
+    <script>
+        // Apply the chosen theme before the page is drawn. Dark is the default.
+        try {
+            if (localStorage.getItem('theme') === 'light') {
+                document.documentElement.dataset.theme = 'light';
+            }
+        } catch (e) { /* keep dark */ }
+    </script>
     <link rel="stylesheet" href="style.css">
     <style>
         .info-card {
-            background: white;
+            background: var(--surface);
             border-radius: 8px;
             padding: 1.5rem;
             margin-bottom: 1.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            box-shadow: var(--shadow);
         }
         .info-card h2 {
             font-size: 1.1rem;
-            color: #1a73e8;
+            color: var(--accent-text);
             margin-bottom: 1rem;
         }
         .info-card h3 {
             font-size: 0.95rem;
-            color: #333;
+            color: var(--text);
             margin: 1rem 0 0.5rem;
         }
         .info-card p {
             font-size: 0.875rem;
-            color: #555;
+            color: var(--text-soft);
             line-height: 1.6;
             margin-bottom: 0.75rem;
         }
@@ -38,23 +46,23 @@
         .priority-table th {
             text-align: left;
             padding: 0.6rem 0.75rem;
-            background: #f0f7ff;
-            color: #1a73e8;
+            background: var(--accent-bg);
+            color: var(--accent-text);
             font-weight: 600;
-            border-bottom: 2px solid #e0e0e0;
+            border-bottom: 2px solid var(--border);
         }
         .priority-table td {
             padding: 0.6rem 0.75rem;
-            border-bottom: 1px solid #f0f0f0;
+            border-bottom: 1px solid var(--border);
             vertical-align: top;
-            color: #555;
+            color: var(--text-soft);
         }
         .priority-table tr:last-child td {
             border-bottom: none;
         }
         .badge-essential {
-            background: #e8f0fe;
-            color: #1a73e8;
+            background: var(--accent-bg);
+            color: var(--accent-text);
             font-size: 0.8rem;
             padding: 2px 10px;
             border-radius: 12px;
@@ -62,8 +70,8 @@
             white-space: nowrap;
         }
         .badge-important {
-            background: #f3e8fd;
-            color: #9c27b0;
+            background: var(--purple-bg);
+            color: var(--purple-text);
             font-size: 0.8rem;
             padding: 2px 10px;
             border-radius: 12px;
@@ -71,8 +79,8 @@
             white-space: nowrap;
         }
         .badge-useful {
-            background: #f1f3f4;
-            color: #666;
+            background: var(--surface-3);
+            color: var(--text-muted);
             font-size: 0.8rem;
             padding: 2px 10px;
             border-radius: 12px;
@@ -88,15 +96,15 @@
         .score-table th {
             text-align: left;
             padding: 0.6rem 0.75rem;
-            background: #f0f7ff;
-            color: #1a73e8;
+            background: var(--accent-bg);
+            color: var(--accent-text);
             font-weight: 600;
-            border-bottom: 2px solid #e0e0e0;
+            border-bottom: 2px solid var(--border);
         }
         .score-table td {
             padding: 0.6rem 0.75rem;
-            border-bottom: 1px solid #f0f0f0;
-            color: #555;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-soft);
         }
         .score-table tr:last-child td { border-bottom: none; }
         .metric-table {
@@ -108,25 +116,25 @@
         .metric-table th {
             text-align: left;
             padding: 0.5rem 0.75rem;
-            background: #f8f9fa;
-            color: #444;
+            background: var(--surface-2);
+            color: var(--text-soft);
             font-weight: 600;
-            border-bottom: 2px solid #e0e0e0;
+            border-bottom: 2px solid var(--border);
         }
         .metric-table td {
             padding: 0.5rem 0.75rem;
-            border-bottom: 1px solid #f0f0f0;
-            color: #555;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-soft);
             vertical-align: top;
         }
         .metric-table tr:last-child td { border-bottom: none; }
         .ref-box {
-            background: #f8f9fa;
-            border-left: 4px solid #1a73e8;
+            background: var(--surface-2);
+            border-left: 4px solid var(--accent);
             padding: 0.75rem 1rem;
             border-radius: 0 6px 6px 0;
             font-size: 0.8rem;
-            color: #555;
+            color: var(--text-soft);
             margin-top: 0.75rem;
         }
         .maturity-row { display: flex; gap: 1rem; margin-top: 0.75rem; }
@@ -146,6 +154,27 @@
             font-size: 0.8rem;
             opacity: 0.8;
         }
+        .info-card a { color: var(--accent-text); }
+        .info-card .lead { font-size: 1rem; color: var(--text); }
+        .info-card .small { font-size: 0.8rem; color: var(--text-muted); margin-top: 1rem; margin-bottom: 0; }
+        .steps, .facts, .refs {
+            font-size: 0.9rem;
+            color: var(--text-soft);
+            line-height: 1.6;
+            padding-left: 1.3rem;
+            margin: 0.75rem 0;
+        }
+        .steps li, .facts li, .refs li { margin-bottom: 0.4rem; }
+        .steps strong, .facts strong { color: var(--text); }
+        .refs { font-size: 0.8rem; margin-bottom: 0; }
+        .metric-table { font-size: 0.875rem; }
+        .metric-table .group th {
+            background: var(--accent-bg);
+            color: var(--accent-strong);
+            padding: 0.4rem 0.75rem;
+        }
+        .fixed { color: var(--text-muted); }
+        .maturity-item .what { margin-top: 6px; font-size: 0.8rem; color: var(--text-soft); }
     </style>
 </head>
 <body>
@@ -156,349 +185,231 @@
     <a href="assess.html">Assess</a>
     <a href="compare.html">Compare</a>
     <a href="history.html">History</a>
+    <a href="ask-ai.html">Ask AI</a>
     <a href="about.html">About</a>
-    <span style="font-size:0.8rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
+    <span style="font-size:0.8rem;opacity:0.95;margin-left:auto;padding-left:1rem;white-space:nowrap">
         Free hosting &mdash; may take a moment to wake up
     </span>
+    <button type="button" class="theme-btn" id="theme-btn" onclick="toggleTheme()">Light mode</button>
 </nav>
 
 <div class="container">
 
     <div class="info-card">
-        <h2>About This Tool</h2>
-
-        <!-- Credit block — only addition to original file -->
-        <div style="background:#f0f7ff;border:1px solid #b3d1f7;border-radius:8px;
-            padding:1rem 1.25rem;margin-bottom:1.25rem;font-size:0.875rem;
-            color:#333;line-height:1.8">
-            Developed by <strong>Jump Srinualnad</strong> as part of a Master's thesis
-            at the <strong>University of Twente</strong>,
-            Faculty of Electrical Engineering, Mathematics and Computer Science (EEMCS).<br>
-            Supervised by <strong>dr. Luiz Olavo Bonino da Silva Santos</strong> and
-            <strong>dr. Tiago Prince Sales</strong> &middot; Academic year 2025&ndash;2026<br><br>
-            <a href="https://github.com/natrinJump/fair-assessment"
-               target="_blank" rel="noopener"
-               style="display:inline-flex;align-items:center;gap:0.4rem;
-                      background:#24292e;color:white;border-radius:6px;
-                      padding:0.35rem 0.9rem;font-size:0.8rem;font-weight:600;
-                      text-decoration:none">
-                &#9670; GitHub Repository
-            </a>
-        </div>
-
-        <p>
-            This is a configurable FAIR assessment framework that evaluates
-            research datasets against the FAIR principles — Findable,
-            Accessible, Interoperable, and Reusable. Users and communities
-            can define their own evaluation profiles in a form, without
-            programming, tailored to their domain-specific requirements.
+        <h2>About ProFAIR</h2>
+        <p class="lead">
+            ProFAIR checks how well the metadata of a research dataset follows the FAIR principles:
+            Findable, Accessible, Interoperable and Reusable. Each research community can set its own
+            criteria in a profile, without programming.
         </p>
-        <p>
-            Users can configure which identifier types, metadata fields,
-            file formats, vocabularies, licenses, and provenance fields
-            are required for their domain. The tool then evaluates a
-            dataset against these criteria and produces a detailed report
-            with scores, evidence, and actionable recommendations.
-        </p>
+        <ol class="steps">
+            <li><strong>Choose a profile</strong> for your field, or create your own.</li>
+            <li><strong>Assess</strong> a dataset with its DOI or a metadata file.</li>
+            <li><strong>Improve</strong> the metadata with the recommendations.</li>
+            <li><strong>Compare</strong> profiles, or follow your progress in History.</li>
+        </ol>
+        <p>Not sure which profile fits? <a href="ask-ai.html">Ask AI</a> can suggest one.</p>
     </div>
 
     <div class="info-card">
-        <h2>Indicator Priority Levels</h2>
-        <p>
-            Each FAIR metric is assigned a priority level based on the
-            <strong>FAIR Data Maturity Model</strong> (Bahim et al., 2020).
-            These levels indicate the relative importance of each indicator
-            in achieving FAIRness.
-        </p>
-
-        <table class="priority-table">
-            <tr>
-                <th style="width:120px">Priority</th>
-                <th>Definition</th>
-            </tr>
-            <tr>
-                <td><span class="badge-essential">Essential</span></td>
-                <td>
-                    Addresses an aspect of utmost importance to achieve
-                    FAIRness under most circumstances. FAIRness would be
-                    practically impossible to achieve if this indicator
-                    were not satisfied.
-                </td>
-            </tr>
-            <tr>
-                <td><span class="badge-important">Important</span></td>
-                <td>
-                    Addresses an aspect that might not be of the utmost
-                    importance under specific circumstances, but its
-                    satisfaction would substantially increase FAIRness.
-                </td>
-            </tr>
-            <tr>
-                <td><span class="badge-useful">Useful</span></td>
-                <td>
-                    Addresses an aspect that is nice-to-have but is not
-                    necessarily indispensable for achieving FAIRness.
-                </td>
-            </tr>
-        </table>
-
-        <div class="ref-box">
-            <strong>Reference:</strong> Bahim, C., Casorrán-Amilburu, C.,
-            Dekkers, M., Herczog, E., Loozen, N., Repanas, K., Russell, K.,
-            &amp; Stall, S. (2020). The FAIR Data Maturity Model: An Approach
-            to Harmonise FAIR Assessments. <em>Data Science Journal</em>,
-            19, 41. https://doi.org/10.5334/dsj-2020-041
-        </div>
-    </div>
-
-    <div class="info-card">
-        <h2>Metric Weights</h2>
-        <p>
-            When calculating scores, each metric is weighted according to
-            its priority level. Essential metrics contribute more to the
-            final score than important or useful ones, reflecting their
-            relative importance in the FAIR Data Maturity Model. The model defines the priority
-            levels; the numeric weights are a design choice of this tool.
-        </p>
+        <h2>How the score works</h2>
+        <p>Fifteen metrics are checked with fixed rules. Each one has a priority, which sets its weight.</p>
         <table class="score-table">
+            <tr><th>Priority</th><th>Weight</th><th>Meaning</th></tr>
             <tr>
-                <th>Priority</th>
-                <th>Weight</th>
-                <th>Effect on score</th>
+                <td><span class="badge-essential">Essential</span></td><td>1.0</td>
+                <td>Hard to be FAIR without it</td>
             </tr>
             <tr>
-                <td><span class="badge-essential">Essential</span></td>
-                <td>1.0</td>
-                <td>Full contribution to principle score</td>
+                <td><span class="badge-important">Important</span></td><td>0.75</td>
+                <td>Clearly improves FAIRness</td>
             </tr>
             <tr>
-                <td><span class="badge-important">Important</span></td>
-                <td>0.75</td>
-                <td>75% contribution to principle score</td>
-            </tr>
-            <tr>
-                <td><span class="badge-useful">Useful</span></td>
-                <td>0.5</td>
-                <td>50% contribution to principle score</td>
+                <td><span class="badge-useful">Useful</span></td><td>0.5</td>
+                <td>Nice to have</td>
             </tr>
         </table>
-        <p style="margin-top:0.75rem">
-            Each metric result also carries a status:
-            <strong>Pass</strong> = full weight,
-            <strong>Partial</strong> = 50% of weight,
-            <strong>Fail</strong> = 0.
-            The principle score (F, A, I, R) is the weighted average
-            of all metrics under that principle. The overall score is
-            the average of the four principle scores.
-        </p>
-        <p style="font-size:0.8rem;color:#666">
-            Note: Because profiles are configurable, scores reflect
-            FAIRness relative to the selected profile's requirements —
-            not a universal absolute measure. The same dataset may score
-            differently under different profiles. This is by design, as
-            different communities have different FAIR requirements.
-        </p>
-    </div>
-
-    <div class="info-card">
-        <h2>Maturity Levels</h2>
-        <p>
-            Overall scores are interpreted as maturity levels to give
-            users a qualitative sense of where their dataset stands
-            and what to focus on next.
-        </p>
+        <ul class="facts">
+            <li><strong>Pass</strong> earns the full weight, <strong>Partial</strong> half, and <strong>Fail</strong> nothing.</li>
+            <li><strong>F, A, I and R scores:</strong> earned weight divided by the total weight of that principle.</li>
+            <li><strong>Overall score:</strong> the average of the four principle scores.</li>
+        </ul>
         <div class="maturity-row">
-            <div class="maturity-item"
-                style="background:#fce8e6;border:1px solid #db4437">
-                <div class="level" style="color:#c5221f">Incomplete</div>
+            <div class="maturity-item" style="background:var(--bad-bg);border:1px solid var(--bad-mark)">
+                <div class="level" style="color:var(--bad-text)">Incomplete</div>
                 <div class="range">0 – 39%</div>
-                <div style="margin-top:6px;font-size:0.8rem;color:#555">
-                    Does not yet meet basic FAIR requirements
-                </div>
+                <div class="what">Basic requirements are not met</div>
             </div>
-            <div class="maturity-item"
-                style="background:#fef7e0;border:1px solid #f4b400">
-                <div class="level" style="color:#935000">Initial</div>
+            <div class="maturity-item" style="background:var(--warn-bg);border:1px solid var(--warn-mark)">
+                <div class="level" style="color:var(--warn-text)">Initial</div>
                 <div class="range">40 – 59%</div>
-                <div style="margin-top:6px;font-size:0.8rem;color:#555">
-                    Basic FAIR elements present but significant gaps remain
-                </div>
+                <div class="what">The basics are there, with large gaps</div>
             </div>
-            <div class="maturity-item"
-                style="background:#e8f0fe;border:1px solid #1a73e8">
-                <div class="level" style="color:#1a73e8">Intermediate</div>
+            <div class="maturity-item" style="background:var(--accent-bg);border:1px solid var(--accent)">
+                <div class="level" style="color:var(--accent-strong)">Intermediate</div>
                 <div class="range">60 – 79%</div>
-                <div style="margin-top:6px;font-size:0.8rem;color:#555">
-                    Core requirements met, notable gaps to address
-                </div>
+                <div class="what">Most requirements are met</div>
             </div>
-            <div class="maturity-item"
-                style="background:#e6f4ea;border:1px solid #0f9d58">
-                <div class="level" style="color:#137333">Advanced</div>
+            <div class="maturity-item" style="background:var(--good-bg);border:1px solid var(--good-mark)">
+                <div class="level" style="color:var(--good-text)">Advanced</div>
                 <div class="range">80 – 100%</div>
-                <div style="margin-top:6px;font-size:0.8rem;color:#555">
-                    Strong FAIRness, focus on remaining gaps
-                </div>
+                <div class="what">Meets the profile, with few gaps</div>
             </div>
         </div>
+        <p class="small">
+            The priorities are based on the FAIR Data Maturity Model [1]. The weights and the four levels
+            are design choices of ProFAIR.
+        </p>
     </div>
 
     <div class="info-card">
-        <h2>FAIR Metrics Reference</h2>
-        <p>
-            The following metrics are evaluated. Fixed metrics are
-            always evaluated regardless of profile configuration.
-            Configurable metrics adapt based on the selected profile.
-        </p>
+        <h2>The fifteen metrics</h2>
+        <p>Ten metrics follow the settings of the profile. Five are fixed and work the same in the domain profiles.</p>
         <table class="metric-table">
-            <tr>
-                <th>ID</th>
-                <th>Principle</th>
-                <th>Description</th>
-                <th>Priority</th>
-                <th>Type</th>
-            </tr>
+            <tr><th>Metric</th><th>What is checked</th><th>Priority</th><th>What you can set</th></tr>
+            <tr class="group"><th colspan="4" scope="colgroup">Findable</th></tr>
             <tr>
                 <td><strong>F1</strong></td>
-                <td>Findable</td>
-                <td>Dataset has a globally unique persistent identifier</td>
+                <td>Has a globally unique, persistent identifier</td>
                 <td><span class="badge-essential">Essential</span></td>
-                <td>Configurable</td>
+                <td>Accepted identifier types</td>
             </tr>
             <tr>
                 <td><strong>F2</strong></td>
-                <td>Findable</td>
-                <td>Rich metadata is provided to allow discovery</td>
+                <td>Has rich metadata</td>
                 <td><span class="badge-essential">Essential</span></td>
-                <td>Configurable</td>
+                <td>Required metadata fields</td>
             </tr>
             <tr>
                 <td><strong>F3</strong></td>
-                <td>Findable</td>
-                <td>Metadata includes the identifier for the data</td>
+                <td>Metadata includes the identifier of the dataset</td>
                 <td><span class="badge-essential">Essential</span></td>
-                <td>Fixed</td>
+                <td><span class="fixed">Fixed</span></td>
             </tr>
             <tr>
                 <td><strong>F4</strong></td>
-                <td>Findable</td>
-                <td>Metadata is indexed in a searchable resource</td>
+                <td>Metadata can be found through its identifier</td>
                 <td><span class="badge-essential">Essential</span></td>
-                <td>Configurable</td>
+                <td>On or off</td>
             </tr>
+            <tr class="group"><th colspan="4" scope="colgroup">Accessible</th></tr>
             <tr>
                 <td><strong>A1</strong></td>
-                <td>Accessible</td>
-                <td>Metadata is retrievable via HTTP/HTTPS</td>
+                <td>Metadata can be retrieved over HTTP or HTTPS</td>
                 <td><span class="badge-essential">Essential</span></td>
-                <td>Fixed</td>
+                <td><span class="fixed">Fixed</span></td>
             </tr>
             <tr>
                 <td><strong>A1.1</strong></td>
-                <td>Accessible</td>
-                <td>Metadata uses a free and open standard protocol</td>
+                <td>Uses an open and free protocol (HTTPS)</td>
                 <td><span class="badge-essential">Essential</span></td>
-                <td>Fixed</td>
+                <td><span class="fixed">Fixed</span></td>
             </tr>
             <tr>
                 <td><strong>A1.2</strong></td>
-                <td>Accessible</td>
-                <td>Protocol supports authentication if data is restricted</td>
+                <td>Access conditions or an open licence are clear</td>
                 <td><span class="badge-useful">Useful</span></td>
-                <td>Fixed</td>
+                <td><span class="fixed">Fixed</span></td>
             </tr>
             <tr>
                 <td><strong>A2</strong></td>
-                <td>Accessible</td>
-                <td>Metadata persists even if data is no longer available</td>
+                <td>Metadata is available separately from the data</td>
                 <td><span class="badge-essential">Essential</span></td>
-                <td>Fixed</td>
+                <td><span class="fixed">Fixed</span></td>
             </tr>
+            <tr class="group"><th colspan="4" scope="colgroup">Interoperable</th></tr>
             <tr>
                 <td><strong>I1</strong></td>
-                <td>Interoperable</td>
-                <td>Metadata uses a formal knowledge representation language</td>
+                <td>Uses an accepted, machine-readable format</td>
                 <td><span class="badge-important">Important</span></td>
-                <td>Configurable</td>
+                <td>Accepted formats</td>
             </tr>
             <tr>
                 <td><strong>I2</strong></td>
-                <td>Interoperable</td>
-                <td>Metadata uses FAIR-compliant vocabularies</td>
+                <td>Uses the vocabularies of the community</td>
                 <td><span class="badge-important">Important</span></td>
-                <td>Configurable</td>
+                <td>Vocabularies and their minimum FAIR level</td>
             </tr>
             <tr>
                 <td><strong>I3</strong></td>
-                <td>Interoperable</td>
-                <td>Metadata includes qualified references to other resources</td>
+                <td>Refers to related resources</td>
                 <td><span class="badge-useful">Useful</span></td>
-                <td>Configurable</td>
+                <td>Required or recommended</td>
             </tr>
+            <tr class="group"><th colspan="4" scope="colgroup">Reusable</th></tr>
             <tr>
                 <td><strong>R1</strong></td>
-                <td>Reusable</td>
-                <td>Metadata has a plurality of accurate and relevant attributes</td>
+                <td>Describes the dataset with relevant attributes</td>
                 <td><span class="badge-essential">Essential</span></td>
-                <td>Configurable</td>
+                <td>Same fields as F2</td>
             </tr>
             <tr>
                 <td><strong>R1.1</strong></td>
-                <td>Reusable</td>
-                <td>Metadata includes a license for reuse</td>
+                <td>Has a clear licence</td>
                 <td><span class="badge-essential">Essential</span></td>
-                <td>Configurable</td>
+                <td>Accepted or required licences</td>
             </tr>
             <tr>
                 <td><strong>R1.2</strong></td>
-                <td>Reusable</td>
-                <td>Metadata includes provenance information</td>
+                <td>States where the data comes from</td>
                 <td><span class="badge-important">Important</span></td>
-                <td>Configurable</td>
+                <td>Required provenance fields</td>
             </tr>
             <tr>
                 <td><strong>R1.3</strong></td>
-                <td>Reusable</td>
-                <td>Metadata meets domain-relevant community standards</td>
+                <td>Follows community standards</td>
                 <td><span class="badge-essential">Essential</span></td>
-                <td>Configurable</td>
+                <td>Community standards</td>
             </tr>
         </table>
     </div>
 
     <div class="info-card">
-        <h2>Important Notes on Score Interpretation</h2>
+        <h2>Good to know</h2>
+        <ul class="facts">
+            <li><strong>Scores depend on the profile.</strong> Only compare scores that were made with the same profile.</li>
+            <li><strong>A score is a guide, not a ranking.</strong> Use it to find what to improve [2].</li>
+            <li><strong>Only visible metadata is checked.</strong> A metric can fail because the repository
+                does not share the information, even if the dataset has it.</li>
+            <li><strong>Source of the metadata:</strong> DataCite and the JSON-LD behind the DOI, or your own file.</li>
+            <li><strong>Vocabulary FAIR levels</strong> are based on the criteria of Cox et al. [3].</li>
+            <li><strong>F-UJI and FAIR-Checker Equivalent</strong> approximate those tools. Their scores can differ from the originals.</li>
+        </ul>
+    </div>
+
+    <div class="info-card">
+        <h2>Privacy</h2>
+        <ul class="facts">
+            <li><strong>Your results</strong> are saved only in your own browser.</li>
+            <li><strong>Profiles</strong> are shared. Everyone who uses this website can see and edit them.</li>
+            <li><strong>Ask AI</strong> sends the title, description, keywords, formats, licence, resource type and
+                detected vocabularies to an external AI service. It only gives advice, can be wrong, and never affects a score.</li>
+        </ul>
+    </div>
+
+    <div class="info-card">
+        <h2>Credits and references</h2>
         <p>
-            Scores should be interpreted as a <strong>process tool</strong>
-            for identifying weaknesses and guiding improvement — not as a
-            definitive ranking of dataset quality. As argued by Azevedo and
-            Dumontier (2020), absolute FAIRness is not achievable and
-            aggregated FAIR scores are not universally validated measures.
+            Developed by <strong>Jump Srinualnad</strong> as a Master's thesis at the
+            <strong>University of Twente</strong> (EEMCS), academic year 2025&ndash;2026.
+            Supervised by <strong>dr. Luiz Olavo Bonino da Silva Santos</strong> and
+            <strong>dr. Tiago Prince Sales</strong>.
         </p>
-        <p>
-            Because this tool is configurable, two datasets with the same
-            score under different profiles are not directly comparable.
-            Scores only have meaning in the context of the profile under
-            which they were evaluated.
-        </p>
-        <p>
-            Some metrics may fail due to repository limitations rather than
-            dataset quality issues. For example, vocabulary references (I2)
-            or domain-specific metadata fields (F2) may not be exposed
-            through a repository's API even if the dataset contains this
-            information. Recommendations should be read with this in mind.
-        </p>
-        <div class="ref-box">
-            <strong>References:</strong><br>
-            Bahim et al. (2020). The FAIR Data Maturity Model.
-            <em>Data Science Journal</em>, 19, 41.<br>
-            Azevedo, R. D. &amp; Dumontier, M. (2020). Considerations for
-            the Conduction and Interpretation of FAIRness Evaluations.
-            <em>Data Intelligence</em>, 2, 285–292.
-        </div>
+        <p><a href="https://github.com/natrinJump/fair-assessment" target="_blank" rel="noopener">View the source code on GitHub</a></p>
+        <ol class="refs">
+            <li>Bahim, C., et al. (2020). The FAIR Data Maturity Model: An Approach to Harmonise FAIR Assessments.
+                <em>Data Science Journal</em>, 19, 41.
+                <a href="https://doi.org/10.5334/dsj-2020-041" target="_blank" rel="noopener">doi.org/10.5334/dsj-2020-041</a></li>
+            <li>Azevedo, R. D., &amp; Dumontier, M. (2020). Considerations for the Conduction and Interpretation of
+                FAIRness Evaluations. <em>Data Intelligence</em>, 2, 285&ndash;292.</li>
+            <li>Cox, S. J. D., et al. (2021). Ten simple rules for making a vocabulary FAIR.
+                <em>PLOS Computational Biology</em>, 17.
+                <a href="https://doi.org/10.1371/journal.pcbi.1009041" target="_blank" rel="noopener">doi.org/10.1371/journal.pcbi.1009041</a></li>
+        </ol>
     </div>
 
 </div>
+<script src="app.js"></script>
 <script id="active_nav_script">
 (function() {
     var page = window.location.pathname.split('/').pop() || 'index.html';

@@ -4,57 +4,65 @@
     <meta charset="UTF-8">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='15' fill='%231a73e8'/%3E%3Ctext y='68' x='50' text-anchor='middle' font-size='42' font-weight='bold' font-family='Arial,sans-serif' fill='white'%3EPF%3C/text%3E%3C/svg%3E">
     <title>Edit Profile - ProFAIR</title>
+    <script>
+        // Apply the chosen theme before the page is drawn. Dark is the default.
+        try {
+            if (localStorage.getItem('theme') === 'light') {
+                document.documentElement.dataset.theme = 'light';
+            }
+        } catch (e) { /* keep dark */ }
+    </script>
     <link rel="stylesheet" href="style.css">
     <style>
         .principle-section { margin-bottom: 1.5rem; }
         .principle-header {
             font-size: 0.8rem; font-weight: 700;
             letter-spacing: 0.05em; text-transform: uppercase;
-            color: #1a73e8; margin: 0 0 0.5rem;
-            padding: 0.5rem 0.75rem; background: #e8f0fe;
+            color: var(--accent-text); margin: 0 0 0.5rem;
+            padding: 0.5rem 0.75rem; background: var(--accent-bg);
             border-radius: 6px; display: flex;
             align-items: center; justify-content: space-between;
         }
         .principle-desc {
-            font-size: 0.8rem; color: #666;
+            font-size: 0.8rem; color: var(--text-muted);
             margin-bottom: 0.75rem; padding-left: 0.5rem;
         }
         .fixed-check {
-            background: #f1f3f4; border-radius: 6px;
+            background: var(--surface-3); border-radius: 6px;
             padding: 0.5rem 0.75rem; font-size: 0.8rem;
-            color: #666; margin-bottom: 0.5rem;
+            color: var(--text-muted); margin-bottom: 0.5rem;
             display: flex; align-items: center; gap: 0.5rem;
         }
         .configurable-block {
-            background: #fafafa; border: 1px solid #e0e0e0;
+            background: var(--surface-2); border: 1px solid var(--border);
             border-radius: 6px; padding: 0.75rem 1rem;
             margin-bottom: 0.75rem;
         }
         .configurable-block label {
             font-size: 0.875rem; font-weight: 600;
-            color: #333; display: block; margin-bottom: 0.5rem;
+            color: var(--text); display: block; margin-bottom: 0.5rem;
         }
         .configurable-block .hint {
-            font-size: 0.8rem; color: #666; margin-bottom: 0.5rem;
+            font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;
         }
         .item-row {
             display: flex; align-items: center; gap: 0.5rem;
             margin-bottom: 0.35rem; font-size: 0.875rem;
             padding: 0.35rem 0.5rem; border-radius: 4px;
-            background: white; border: 1px solid #e8e8e8;
+            background: var(--surface); border: 1px solid var(--border);
         }
         .item-row input[type="checkbox"] { width: auto; margin: 0; }
         .item-label { flex: 1; }
         .item-badge {
-            font-size: 0.8rem; color: #666; background: #f0f0f0;
+            font-size: 0.8rem; color: var(--text-muted); background: var(--surface-3);
             padding: 1px 6px; border-radius: 10px;
         }
         .remove-btn {
-            background: none; border: none; color: #c5221f;
+            background: none; border: none; color: var(--bad-text);
             cursor: pointer; font-size: 1rem; padding: 0 4px;
         }
         .add-link {
-            color: #1a73e8; font-size: 0.8rem; cursor: pointer;
+            color: var(--accent-text); font-size: 0.8rem; cursor: pointer;
             text-decoration: none; background: none; border: none;
             padding: 0.25rem 0; display: inline-flex;
             align-items: center; gap: 4px;
@@ -65,31 +73,31 @@
             justify-content: space-between; padding: 0.35rem 0;
         }
         .toggle-row label {
-            font-size: 0.875rem; color: #333;
+            font-size: 0.875rem; color: var(--text);
             margin: 0; font-weight: normal;
         }
         .warning-box {
-            background: #fef7e0; border: 1px solid #f4b400;
+            background: var(--warn-bg); border: 1px solid var(--warn-mark);
             border-radius: 6px; padding: 0.75rem 1rem;
-            font-size: 0.875rem; color: #856404;
+            font-size: 0.875rem; color: var(--warn-text);
             margin-bottom: 1rem; display: none;
         }
         .modal-backdrop {
             display: none; position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.4); z-index: 100;
+            background: var(--overlay); z-index: 100;
             justify-content: center; align-items: center;
         }
         .modal-backdrop.show { display: flex; }
         .modal-box {
-            background: white; border-radius: 8px;
+            background: var(--surface); border-radius: 8px;
             padding: 1.5rem; width: 440px;
             max-height: 85vh; overflow-y: auto;
         }
         .modal-box h3 { margin-bottom: 1rem; font-size: 1rem; }
         .modal-box label {
             display: block; font-size: 0.875rem;
-            margin-bottom: 0.25rem; color: #444;
+            margin-bottom: 0.25rem; color: var(--text-soft);
         }
         .form-group { margin-bottom: 0.75rem; }
 
@@ -98,7 +106,7 @@
             display: inline-flex; align-items: center;
             justify-content: center;
             width: 1.1rem; height: 1.1rem;
-            background: #1a73e8; color: white;
+            background: var(--accent-fill); color: white;
             border-radius: 50%; font-size: 0.65rem;
             font-weight: 700; cursor: pointer;
             border: none; margin-left: 0.35rem;
@@ -107,13 +115,13 @@
         }
         .vocab-info-box {
             display: none;
-            background: #f0f7ff;
-            border: 1px solid #aec6f6;
+            background: var(--accent-bg);
+            border: 1px solid var(--accent);
             border-radius: 8px;
             padding: 0.85rem 1rem;
             margin: 0.5rem 0 0.75rem;
             font-size: 0.8rem;
-            color: #333;
+            color: var(--text);
         }
         .vocab-info-box.show { display: block; }
         .vocab-info-box table {
@@ -122,22 +130,22 @@
         }
         .vocab-info-box th {
             text-align: left; padding: 0.3rem 0.5rem;
-            background: #dbeafe; color: #1e40af;
-            font-weight: 600; border-bottom: 1px solid #bfdbfe;
+            background: var(--accent-bg); color: var(--accent-text);
+            font-weight: 600; border-bottom: 1px solid var(--accent);
         }
         .vocab-info-box td {
             padding: 0.3rem 0.5rem;
-            border-bottom: 1px solid #e8f0fe;
+            border-bottom: 1px solid var(--border);
             vertical-align: top;
         }
         .vocab-info-box tr:last-child td { border-bottom: none; }
-        .level-none   { color: #666; font-weight: 600; }
-        .level-basic  { color: #b45309; font-weight: 600; }
-        .level-std    { color: #1d4ed8; font-weight: 600; }
-        .level-full   { color: #15803d; font-weight: 600; }
+        .level-none   { color: var(--text-muted); font-weight: 600; }
+        .level-basic  { color: var(--warn-text); font-weight: 600; }
+        .level-std    { color: var(--accent-text); font-weight: 600; }
+        .level-full   { color: var(--good-text); font-weight: 600; }
         .recommended-badge {
-            font-size: 0.68rem; background: #dcfce7;
-            color: #166534; padding: 1px 5px;
+            font-size: 0.68rem; background: var(--good-bg);
+            color: var(--good-text); padding: 1px 5px;
             border-radius: 8px; margin-left: 4px;
         }
     </style>
@@ -149,16 +157,18 @@
     <a href="assess.html">Assess</a>
     <a href="compare.html">Compare</a>
     <a href="history.html">History</a>
+    <a href="ask-ai.html">Ask AI</a>
     <a href="about.html">About</a>
-    <span style="font-size:0.8rem;opacity:0.75;margin-left:auto;padding-left:1rem;white-space:nowrap">
+    <span style="font-size:0.8rem;opacity:0.95;margin-left:auto;padding-left:1rem;white-space:nowrap">
         Free hosting &mdash; may take a moment to wake up
     </span>
+    <button type="button" class="theme-btn" id="theme-btn" onclick="toggleTheme()">Light mode</button>
 </nav>
 
 <div class="container">
   <div class="card">
     <h2 id="profile-title">Edit Profile</h2>
-    <p style="font-size:0.8rem;color:#666;margin-bottom:1rem">
+    <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:1rem">
         Configure evaluation criteria per FAIR principle.
         🔒 items are always evaluated regardless of configuration.
         Uncheck baseline items to deactivate them, or add custom ones.
@@ -170,7 +180,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>F1 — Identifier</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="principle-desc">
             Which persistent identifier types are accepted for this domain.
@@ -188,7 +198,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>F2 — Rich Metadata</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="principle-desc">
             Which metadata fields must be present for this domain.
@@ -197,8 +207,8 @@
             <label>Required metadata fields:</label>
             <div class="hint">Standard fields check core metadata. Custom fields check domain-specific metadata.</div>
             <div id="metadata-list"></div>
-            <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:6px;
-                padding:0.6rem 0.75rem;font-size:0.8rem;color:#795548;margin-bottom:0.5rem">
+            <div style="background:var(--warn-bg);border:1px solid var(--warn-mark);border-radius:6px;
+                padding:0.6rem 0.75rem;font-size:0.8rem;color:var(--warn-text);margin-bottom:0.5rem">
                 ℹ️ Custom fields are checked against repository metadata. Many repositories do not expose
                 domain-specific fields through their APIs — a fail here may reflect a repository limitation.
             </div>
@@ -221,7 +231,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>A1 — Accessibility</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="fixed-check">🔒 Metadata accessible via HTTP/HTTPS (always checked)</div>
         <div class="configurable-block">
@@ -240,7 +250,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>F4 — Discoverability</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="configurable-block">
             <div class="toggle-row">
@@ -254,7 +264,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>A1 / A1.1 / A2 — Accessibility</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Fixed</span>
+            <span style="font-size:0.8rem;font-weight:400">Fixed</span>
         </div>
         <div class="fixed-check">🔒 A1: Metadata accessible via HTTP/HTTPS</div>
         <div class="fixed-check">🔒 A1.1: Metadata uses open free protocol (HTTP/HTTPS)</div>
@@ -262,7 +272,7 @@
         <div class="configurable-block">
             <div class="toggle-row">
                 <label>A1.2: Require authentication/access rights declaration for restricted data</label>
-                <span style="font-size:0.8rem;color:#666">(useful)</span>
+                <span style="font-size:0.8rem;color:var(--text-muted)">(useful)</span>
             </div>
         </div>
     </div>
@@ -271,7 +281,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>I1 — Knowledge Representation / Formats</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="configurable-block">
             <label>Accepted file formats:</label>
@@ -282,7 +292,7 @@
         <div class="configurable-block">
             <label>Format detection source:</label>
             <div class="hint">Where ProFAIR looks for the dataset's file format.</div>
-            <select id="i1-check-source" style="background:white">
+            <select id="i1-check-source" style="background:var(--input)">
                 <option value="metadata">Metadata — read formats from the API response (default)</option>
                 <option value="landing_page">Landing page — follow DOI, inspect Content-Type &amp; HTML</option>
                 <option value="both">Both — try metadata first, fall back to landing page</option>
@@ -304,7 +314,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>I2 — FAIR Vocabularies</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="principle-desc">
             Which controlled vocabularies metadata should reference.
@@ -314,7 +324,7 @@
             <label>Required vocabulary:</label>
             <input type="text" id="vocabulary-input"
                 placeholder="e.g. AGROVOC, MeSH, ENVO, DDI (leave empty if none)"
-                style="background:white">
+                style="background:var(--input)">
         </div>
 
         <!-- Minimum vocab FAIR level with info button -->
@@ -365,17 +375,18 @@
                         <td>Rules 1–4, 10</td>
                     </tr>
                 </table>
-                <div style="margin-top:0.6rem;font-size:0.8rem;color:#555">
+                <div style="margin-top:0.6rem;font-size:0.8rem;color:var(--text-soft)">
                     <strong>Typical usage:</strong>
                     Scientific/academic domains → <span class="level-std">Standard</span> &nbsp;·&nbsp;
                     General use → <span class="level-basic">Basic</span> &nbsp;·&nbsp;
                     Strict community requirements → <span class="level-full">Full</span><br>
                     <em>Pre-verified vocabularies: AGROVOC (full), MeSH (full), ENVO (full),
+                    Gene Ontology (full), Darwin Core (full),
                     schema.org (full), Dublin Core (full), DCAT (full), SKOS (full), DDI (standard)</em>
                 </div>
             </div>
 
-            <select id="min-vocab-level" style="background:white">
+            <select id="min-vocab-level" style="background:var(--input)">
                 <option value="none">None — only check vocabulary presence in metadata</option>
                 <option value="basic">Basic — vocabulary URI must resolve via HTTP (≥40%)</option>
                 <option value="standard">Standard — machine-readable format required, e.g. RDF/OWL/SKOS (≥60%)</option>
@@ -390,8 +401,8 @@
                 The system will search for these keywords in metadata fields.
             </div>
             <div id="vocab-list"></div>
-            <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:6px;
-                padding:0.6rem 0.75rem;font-size:0.8rem;color:#795548;margin-bottom:0.5rem">
+            <div style="background:var(--warn-bg);border:1px solid var(--warn-mark);border-radius:6px;
+                padding:0.6rem 0.75rem;font-size:0.8rem;color:var(--warn-text);margin-bottom:0.5rem">
                 ℹ️ Vocabulary detection uses keyword matching against available metadata fields.
                 If a repository does not expose vocabulary references in their API response,
                 this check may fail even if the dataset uses the correct vocabulary.
@@ -414,7 +425,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>I3 — Qualified References</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="configurable-block">
             <div class="toggle-row">
@@ -425,14 +436,14 @@
         <div class="configurable-block">
             <label>
                 Minimum distinct URL authorities in metadata
-                <span style="font-size:0.8rem;color:#666;font-weight:normal;margin-left:4px">(0 = disabled)</span>
+                <span style="font-size:0.8rem;color:var(--text-muted);font-weight:normal;margin-left:4px">(0 = disabled)</span>
             </label>
             <div class="hint">
                 Counts unique hostnames across all URL-valued fields in metadata.
                 Set to 0 to disable.
             </div>
             <input type="number" id="min-url-authorities" min="0" max="20" value="0"
-                style="background:white;width:80px">
+                style="background:var(--surface);width:80px">
         </div>
     </div>
 
@@ -440,7 +451,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>R1 — Data Content Description</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="fixed-check">🔒 Metadata must include a description of the resource content (e.g. title, description, type)</div>
         <div class="configurable-block">
@@ -478,7 +489,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>R1.1 — License</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="fixed-check">🔒 A machine-readable license must be present in metadata</div>
         <div class="configurable-block">
@@ -491,7 +502,7 @@
             <label>Specific required license (optional):</label>
             <input type="text" id="license-input"
                 placeholder="e.g. CC-BY (leave empty to accept any from list)"
-                style="background:white">
+                style="background:var(--input)">
         </div>
         <div class="configurable-block">
             <div class="toggle-row">
@@ -518,7 +529,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>R1.2 — Provenance</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="configurable-block">
             <label>Required provenance fields:</label>
@@ -541,7 +552,7 @@
     <div class="principle-section">
         <div class="principle-header">
             <span>R1.3 — Community Standards</span>
-            <span style="font-size:0.8rem;font-weight:400;opacity:0.8">Configurable</span>
+            <span style="font-size:0.8rem;font-weight:400">Configurable</span>
         </div>
         <div class="configurable-block">
             <label>Required community standards:</label>
@@ -566,7 +577,7 @@
             onclick="window.location.href='index.html'">Cancel</button>
         <button type="button" id="restore-btn" class="btn btn-secondary"
             onclick="restoreProfile()"
-            style="margin-left:auto;border-color:#f4b400;color:#856404">
+            style="margin-left:auto;border-color:var(--warn-mark);color:var(--warn-text)">
             ↺ Restore to Default
         </button>
     </div>
@@ -638,7 +649,7 @@ function toggleVocabInfo() {
 function renderList(allItems, activeItems, baselineItems, containerId, type) {
     const container = document.getElementById(containerId);
     if (allItems.length === 0) {
-        container.innerHTML = '<div style="font-size:0.8rem;color:#666;padding:0.25rem">None added — click + Add below</div>';
+        container.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);padding:0.25rem">None added — click + Add below</div>';
         return;
     }
     container.innerHTML = allItems.map(item => {
@@ -647,7 +658,7 @@ function renderList(allItems, activeItems, baselineItems, containerId, type) {
         return `<div class="item-row">
             <input type="checkbox" ${checked ? 'checked' : ''}
                 onchange="toggleItem('${type}','${item}',this.checked)">
-            <span class="item-label" style="${!checked ? 'color:#aaa;text-decoration:line-through' : ''}">
+            <span class="item-label" style="${!checked ? 'color:var(--text-muted);text-decoration:line-through' : ''}">
                 ${item}
             </span>
             ${isBase
@@ -660,7 +671,7 @@ function renderList(allItems, activeItems, baselineItems, containerId, type) {
 function renderCommunityStandardsList() {
     const container = document.getElementById('community-standards-list');
     if (activeCommunityStandards.length === 0) {
-        container.innerHTML = '<div style="font-size:0.8rem;color:#666;padding:0.25rem">No standards required — using format-based detection</div>';
+        container.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);padding:0.25rem">No standards required — using format-based detection</div>';
         return;
     }
     container.innerHTML = activeCommunityStandards.map((s, i) => `
@@ -677,14 +688,14 @@ function removeCommunityStandard(index) {
 function renderVocabList() {
     const container = document.getElementById('vocab-list');
     if (customVocabularies.length === 0) {
-        container.innerHTML = '<div style="font-size:0.8rem;color:#666;padding:0.25rem">No custom vocabularies added</div>';
+        container.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);padding:0.25rem">No custom vocabularies added</div>';
         return;
     }
     container.innerHTML = customVocabularies.map((v, i) => `
         <div class="item-row">
             <span class="item-label">
                 <strong>${v.name}</strong>
-                ${v.keywords?.length ? `<span style="font-size:0.8rem;color:#666"> — keywords: ${v.keywords.join(', ')}</span>` : ''}
+                ${v.keywords?.length ? `<span style="font-size:0.8rem;color:var(--text-muted)"> — keywords: ${v.keywords.join(', ')}</span>` : ''}
             </span>
             <button type="button" class="remove-btn" onclick="removeVocab(${i})">×</button>
         </div>`).join('');
@@ -756,7 +767,7 @@ function openModal(type) {
     if (type === 'communityStandard') {
         body = `<div class="form-group"><label>Standard name *</label>
             <input type="text" id="modal-name" placeholder="e.g. schema.org, dcat, ddi, darwin core, iso 19115">
-            <div style="font-size:0.8rem;color:#666;margin-top:0.4rem">
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.4rem">
                 Must match a recognised standard name (case-insensitive).
                 Recognised: schema.org, datacite, dublin core, dcat, dcat-ap, ddi,
                 abcd, darwin core, iso 19115, cf conventions, inspire, eml, europeana edm,

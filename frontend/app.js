@@ -75,10 +75,10 @@ function formatScore(score) {
 
 // Same limits and colours as the maturity levels
 function scoreColor(score) {
-    if (score >= 80) return '#137333';
-    if (score >= 60) return '#1557b0';
-    if (score >= 40) return '#935000';
-    return '#c5221f';
+    if (score >= 80) return 'var(--good-text)';
+    if (score >= 60) return 'var(--accent-strong)';
+    if (score >= 40) return 'var(--warn-text)';
+    return 'var(--bad-text)';
 }
 
 // Short description on each card, taken from the profile settings
@@ -113,3 +113,70 @@ function showSuccess(id, msg) {
     document.getElementById(id).innerHTML =
         '<div class="success">' + msg + '</div>';
 }
+
+function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ── Theme ──────────────────────────────────────────────────
+
+function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+// Charts are drawn as pictures, so they do not follow the theme by themselves
+function applyChartTheme() {
+    if (typeof Chart === 'undefined') return;
+    Object.values(Chart.instances).forEach(chart => {
+        // New objects, because Chart.js keeps using the colours of the old ones
+        chart.data.datasets = chart.data.datasets.map(d => {
+            const color = cssVar(d.colorVar);
+            return {
+                label: d.label, data: d.data, colorVar: d.colorVar, fillVar: d.fillVar,
+                borderRadius: d.borderRadius, borderWidth: d.borderWidth, tension: d.tension,
+                pointRadius: d.pointRadius, fill: d.fill,
+                backgroundColor: d.fillVar ? cssVar(d.fillVar) : color,
+                borderColor: color,
+                pointBackgroundColor: color
+            };
+        });
+        Object.values(chart.options.scales).forEach(scale => {
+            scale.ticks.color = cssVar('--text-muted');
+            scale.grid.color = cssVar('--grid');
+        });
+        chart.options.plugins.title.color = cssVar('--text');
+        chart.options.plugins.legend.labels.color = cssVar('--text-soft');
+        chart.update('none');
+    });
+}
+
+function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    const button = document.getElementById('theme-btn');
+    if (button) button.textContent = theme === 'light' ? 'Dark mode' : 'Light mode';
+    applyChartTheme();
+}
+
+function currentTheme() {
+    return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+}
+
+function toggleTheme() {
+    const next = currentTheme() === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem('theme', next); } catch (e) { /* not saved */ }
+    setTheme(next);
+}
+
+setTheme(currentTheme());
+
+// Reports are always printed on white paper
+let themeBeforePrint = null;
+window.addEventListener('beforeprint', () => {
+    themeBeforePrint = currentTheme();
+    setTheme('light');
+});
+window.addEventListener('afterprint', () => {
+    if (themeBeforePrint) setTheme(themeBeforePrint);
+    themeBeforePrint = null;
+});

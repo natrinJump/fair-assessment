@@ -71,8 +71,37 @@ class AssessmentHistoryDB(SQLModel, table=True):
     profile_snapshot: str = "{}"
     created_at: str
 
+def remove_old_columns(db_engine) -> list:
+    """Repairs a profile table that was made by an earlier version.
+
+    A column that no longer exists in ProfileDB but may not be empty makes
+    every new profile fail. The table is then copied to one with the current
+    columns. All profiles and their ids are kept.
+    """
+    table = ProfileDB.__table__
+    current = [column.name for column in table.columns]
+    with db_engine.begin() as connection:
+        rows = connection.exec_driver_sql(
+            "PRAGMA table_info(profiledb)").fetchall()
+        existing = [row[1] for row in rows]
+        old = [name for name in existing if name not in current]
+        missing = [name for name in current if name not in existing]
+        if not old or missing:
+            return []
+        names = ", ".join(current)
+        connection.exec_driver_sql(
+            "ALTER TABLE profiledb RENAME TO profiledb_old")
+        table.create(connection)
+        connection.exec_driver_sql(
+            f"INSERT INTO profiledb ({names}) "
+            f"SELECT {names} FROM profiledb_old")
+        connection.exec_driver_sql("DROP TABLE profiledb_old")
+        return old
+
+
 def create_db():
     SQLModel.metadata.create_all(engine)
+    remove_old_columns(engine)
 
 def get_session():
     with Session(engine) as session:
